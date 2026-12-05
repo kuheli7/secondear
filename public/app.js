@@ -19,11 +19,11 @@ const RISK = { STOP: "High risk", CAREFUL: "Use caution", LOOKS_SAFE: "Low risk"
 
 // Optional modules (stage order, trusted circle). The page keeps working without them.
 const stagesMod = await import("./stages.js?v=18").catch(() => null);
-const circleMod = await import("./circle.js?v=18").catch(() => null);
+const circleMod = await import("./circle.js?v=19").catch(() => null);
 const STAGE_ORDER = ["CONTACT", "FEAR", "ISOLATION", "PAYMENT"];
 const stageIndex = k => (stagesMod?.stageIndex ? stagesMod.stageIndex(k) : STAGE_ORDER.indexOf(k));
 const higherStage = (a, b) => (stagesMod?.higherStage ? stagesMod.higherStage(a, b) : (stageIndex(b) > stageIndex(a) ? b : a));
-const state = { image: null, requestId: 0, lastAnswer: null, listening: false, speaking: false, demo: false, warned: false, gotDeep: false, stage: null };
+const state = { image: null, requestId: 0, lastAnswer: null, listening: false, speaking: false, demo: false, alarmSession: null, gotDeep: false, stage: null };
 let showResult = false;
 
 // ---------- Checking: instant offline answer, then Gemini ----------
@@ -41,6 +41,7 @@ async function check({ mode = "message", silent = false } = {}) {
   showResult = true;
   // Keep the call wording even if listening stops before the answer arrives.
   const fromCall = mode === "call" || state.listening;
+  const alarmSession = fromCall ? state.alarmSession : null;
   if (!silent && !$("result").hidden) reveal($("result"));
   if (!silent && mode === "message") state.stage = null;
   const id = ++state.requestId;
@@ -53,7 +54,7 @@ async function check({ mode = "message", silent = false } = {}) {
   // The instant check reads text only, so skip it when a screenshot is attached.
   if (text && !state.image) {
     postJSON("/api/quick", { text, mode })
-      .then(a => { if (id === state.requestId && !state.gotDeep) render(a, { thinking: true, silent, fromCall }); })
+      .then(a => { if (id === state.requestId && !state.gotDeep) render(a, { thinking: true, silent, fromCall, alarmSession }); })
       .catch(() => {});
   }
 
@@ -61,7 +62,7 @@ async function check({ mode = "message", silent = false } = {}) {
     const answer = await postJSON("/api/analyze", { text, mode, image: state.image });
     if (id !== state.requestId) return;
     state.gotDeep = true;
-    render(answer, { thinking: false, silent, fromCall });
+    render(answer, { thinking: false, silent, fromCall, alarmSession });
   } catch (err) {
     if (id === state.requestId) {
       showError(err.message);
@@ -78,7 +79,7 @@ async function check({ mode = "message", silent = false } = {}) {
 }
 
 // ---------- Rendering ----------
-function render(a, { thinking, silent, fromCall }) {
+function render(a, { thinking, silent, fromCall, alarmSession }) {
   const firstShow = $("result").hidden;
   state.lastAnswer = a;
   $("result").hidden = !showResult;
@@ -129,7 +130,13 @@ function render(a, { thinking, silent, fromCall }) {
   $("paid").hidden = a.verdict === "LOOKS_SAFE";
 
   if (firstShow && showResult) reveal($("result"));
-  if (!silent && !thinking) speak(a);
+  if (alarmSession && alarmSession === state.alarmSession && a.verdict === "STOP") {
+    if (!alarmSession.warned) {
+      alarmSession.warned = true;
+      raiseAlarm(state.demo ? "Caught it. STOP. Hang up now." : "STOP. Hang up now.");
+      speak(a);
+    }
+  } else if (!silent && !thinking) speak(a);
 }
 
 // Stage bar: never moves backwards during one check, live call or demo.
@@ -278,7 +285,7 @@ function startListening() {
 
   recognizer.start();
   state.listening = true;
-  state.warned = false;
+  state.alarmSession = { warned: false };
   state.stage = null;
   $("listen-btn").setAttribute("aria-pressed", "true");
   $("listen-label").textContent = "Stop listening";
@@ -290,15 +297,13 @@ function startListening() {
     // Check after 8 new words, or at once if a short danger phrase was heard ("share your OTP").
     if (newWords < 8 && !(newWords && DANGER_WORDS.test(fresh))) return;
     lastCheckedLen = heard.length;
-    check({ mode: "call", silent: true }).then(() => {
-      const a = state.lastAnswer;
-      if (a?.verdict === "STOP" && !state.warned) { state.warned = true; raiseAlarm(); speak(a); }
-    });
+    check({ mode: "call", silent: true });
   }, 4000);
 }
 
 function stopListening() {
   state.listening = false;
+  state.alarmSession = null;
   clearInterval(checkTimer);
   try { recognizer?.stop(); } catch { /* ignore */ }
   $("listen-btn").setAttribute("aria-pressed", "false");
@@ -328,6 +333,7 @@ let demoTimer = null;
 function stopDemo() {
   clearTimeout(demoTimer);
   state.demo = false;
+  state.alarmSession = null;
   $("demo-btn").setAttribute("aria-pressed", "false");
   $("demo-label").textContent = "Watch it catch a fake police call";
   setLive(false);
@@ -337,7 +343,7 @@ function runDemo() {
   if (state.demo) return stopDemo();
   if (state.listening) stopListening();
   state.demo = true;
-  state.warned = false;
+  state.alarmSession = { warned: false };
   state.stage = null;
   $("demo-btn").setAttribute("aria-pressed", "true");
   $("demo-label").textContent = "Stop the demo";
@@ -352,14 +358,7 @@ function runDemo() {
     $("msg").scrollTop = $("msg").scrollHeight;
     i += 1;
     if (DEMO_CHECK_AFTER.has(i)) {
-      check({ mode: "call", silent: true }).then(() => {
-        const a = state.lastAnswer;
-        if (state.demo && a?.verdict === "STOP" && !state.warned) {
-          state.warned = true;
-          raiseAlarm("Caught it. STOP. Hang up now.");
-          speak(a);
-        }
-      });
+      check({ mode: "call", silent: true });
     }
     demoTimer = i < DEMO_CALL.length ? setTimeout(next, 2600) : setTimeout(stopDemo, 2000);
   };
@@ -437,7 +436,7 @@ function addRow(person = {}) {
   const n = rows.children.length + 1;
   const row = document.createElement("div");
   row.className = "circle-row";
-  row.innerHTML = `<span aria-hidden="true">${n}</span><input type="text" maxlength="40" autocomplete="off" placeholder="Name"><input type="tel" maxlength="15" inputmode="tel" autocomplete="off" placeholder="Phone number">`;
+  row.innerHTML = `<span aria-hidden="true">${n}</span><input type="text" maxlength="40" autocomplete="off" placeholder="Name"><input type="tel" inputmode="tel" autocomplete="off" placeholder="Phone number">`;
   const [nameIn, phoneIn] = row.querySelectorAll("input");
   nameIn.setAttribute("aria-label", `Name ${n}`);
   phoneIn.setAttribute("aria-label", `Phone number ${n}`);
@@ -478,9 +477,12 @@ $("family-clear").addEventListener("click", () => {
 $("family-form").addEventListener("submit", e => {
   const people = [...$("circle-rows").children].map(row => {
     const [nameIn, phoneIn] = row.querySelectorAll("input");
-    return { name: nameIn.value.trim().slice(0, 40), phone: phoneIn.value.replace(/[^\d+]/g, "").slice(0, 15) };
+    return { name: nameIn.value.trim().slice(0, 40), phone: phoneIn.value.trim() };
   }).filter(p => p.name || p.phone);
-  const bad = people.find(p => p.phone.length < 8);
+  for (const p of people) {
+    p.phone = circleMod ? circleMod.normalizePhone(p.phone) : p.phone.replace(/[\s().-]/g, "");
+  }
+  const bad = people.find(p => !/^\+?\d{8,15}$/.test(p.phone));
   if (bad) {
     e.preventDefault();
     $("family-error").textContent = `Enter the full phone number for ${bad.name || "each person"}.`;
@@ -506,7 +508,8 @@ function returnToMessage(event) {
   reveal($("msg"), "center");
 }
 $("back-to-check").addEventListener("click", returnToMessage);
-document.querySelector(".skip").addEventListener("click", returnToMessage);
+// The skip link only moves to the message box; it leaves any result on screen.
+document.querySelector(".skip").addEventListener("click", event => { event.preventDefault(); reveal($("msg"), "center"); });
 function showError(msg) { const e = $("error"); e.textContent = msg; e.hidden = false; }
 function hideError() { $("error").hidden = true; }
 

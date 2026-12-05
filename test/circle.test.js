@@ -47,6 +47,18 @@ test("call, SMS and WhatsApp links", () => {
   assert.equal(whatsappLink(people[1], "hi"), "https://wa.me/919000000011?text=hi");
 });
 
+test("international contacts keep their complete dial targets across save and reload", () => {
+  const storage = fakeStorage();
+  const numbers = ["+441234567890", "+911234567890", "+123456789012345", "+4412345678"];
+  const people = [...numbers, "+1234567890123456"].map(phone => ({ phone }));
+  saveCircle(storage, { people });
+  const saved = loadCircle(storage).people;
+  assert.deepEqual(saved.map(p => p.phone), numbers);
+  assert.deepEqual(saved.map(callLink), numbers.map(n => "tel:" + n));
+  assert.equal(smsAllLink(saved, "test"), "sms:" + numbers.join(",") + "?body=test");
+  assert.equal(whatsappLink(saved[3], "test"), "https://wa.me/4412345678?text=test");
+});
+
 test("alert message is short and names the scam", () => {
   const msg = alertMessage({ verdict: "STOP", scam_type: "Digital arrest / fake police or CBI" });
   assert.match(msg, /STOP/);

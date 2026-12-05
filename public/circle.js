@@ -6,17 +6,22 @@ export const RECOMMENDED = 3;
 export const MAX_PEOPLE = 8;
 const KEY = "secondear.circle";
 const OLD_KEY = "secondear.trusted";
-const MIN_DIGITS = 8;
 
 function read(storage, key) {
   try { return JSON.parse(storage?.getItem(key) || "null"); } catch { return null; }
 }
 
-/** Keep digits and one leading "+", max 15 characters. */
+/** Preserve up to 15 digits plus an optional international prefix. */
 export function normalizePhone(value) {
-  const raw = String(value ?? "").trim();
-  const digits = raw.replace(/\D/g, "");
-  return ((raw.startsWith("+") ? "+" : "") + digits).slice(0, 15);
+  const phone = String(value ?? "").trim().replace(/[\s().-]/g, "");
+  return /^\+?\d{8,15}$/.test(phone) ? phone : "";
+}
+
+// Unprefixed ten-digit numbers use the app's Indian dialing convention.
+function internationalDigits(phone) {
+  if (phone.startsWith("+")) return phone.slice(1);
+  if (/^0?\d{10}$/.test(phone)) return "91" + phone.slice(-10);
+  return phone;
 }
 
 /** Trim, normalise, drop empty or short numbers, remove duplicates, keep order, cap the list. */
@@ -26,8 +31,9 @@ export function cleanCircle({ people = [], codeWord = "" } = {}) {
   for (const p of Array.isArray(people) ? people : []) {
     if (!p || typeof p !== "object") continue;
     const phone = normalizePhone(p.phone);
-    const key = phone.replace(/\D/g, "").slice(-10);
-    if (phone.replace(/\D/g, "").length < MIN_DIGITS || seen.has(key)) continue;
+    if (!phone) continue;
+    const key = internationalDigits(phone);
+    if (seen.has(key)) continue;
     seen.add(key);
     out.push({ name: String(p.name ?? "").trim().slice(0, 40), phone });
     if (out.length >= MAX_PEOPLE) break;
@@ -62,9 +68,7 @@ export function smsAllLink(people, message) {
 
 /** WhatsApp chat link. 10-digit Indian numbers get the 91 country code. */
 export function whatsappLink(person, message) {
-  let digits = normalizePhone(person?.phone).replace(/\D/g, "");
-  if (digits.length === 11 && digits.startsWith("0")) digits = digits.slice(1);
-  if (digits.length === 10) digits = "91" + digits;
+  const digits = internationalDigits(normalizePhone(person?.phone));
   return `https://wa.me/${digits}?text=${encodeURIComponent(message || "")}`;
 }
 

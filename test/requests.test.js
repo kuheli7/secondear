@@ -20,6 +20,14 @@ test("a plain OTP SMS that says do not share is not STOP", () => {
   assert.equal(r.hard_flag, false);
 });
 
+test("a digital arrest lesson is informational, while a threat in the same message still triggers STOP", () => {
+  const lesson = "Today our teacher explained what digital arrest means.";
+  assert.equal(scanText(lesson).verdict, "LOOKS_SAFE");
+  assert.equal(scanText("We learned about digital arrest in class.").stage, null);
+  assert.equal(scanText(lesson + " You are under digital arrest.").verdict, "STOP");
+  assert.equal(scanText(lesson + " Please share your OTP.").verdict, "STOP");
+});
+
 test("an indirect request to read out the received numbers is an OTP request", () => {
   const r = scanText("Could you read out the numbers you just received so I can reverse that charge?");
   assert.equal(r.verdict, "STOP");

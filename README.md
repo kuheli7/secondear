@@ -22,14 +22,14 @@ Scams in India no longer look like scams. A "CBI officer" on video call says you
 **Try the demo first:** tap **Watch it catch a fake police call** on the live app. A scripted fake "CBI" call streams in line by line, the stage bar moves forward, and the verdict climbs to STOP while the call is still going. No microphone needed.
 
 1. **Paste, screenshot or listen.** Paste the SMS or WhatsApp message, upload a screenshot (large phone screenshots are shrunk in the browser), or tap **Listen to the call** with the call on speaker.
-2. **Instant verdict.** A plain answer such as **End the call.**, **Do not reply.**, **Be careful.** or **Looks OK.** appears in under a second from an offline red-flag engine, then Gemini refines it.
-3. **What they will ask you next.** Scam calls follow scripts. SecondEar predicts the scammer's next demand (for example "move your savings to a safe RBI account") so the victim is ready before the pressure comes.
-4. **Scam stage bar.** Every hook follows the same path: **Contact → Fear → Cut off → Payment**. The bar shows how far the scammer has got and moves forward live during a call or the demo.
+2. **Instant verdict.** A plain answer — **End the call.** (live call), **Do not reply.** (message), **Be careful.** or **Looks OK.** — with a **High risk**, **Use caution** or **Low risk** badge appears in under a second from an offline red-flag engine, then Gemini refines it.
+3. **What they will ask next.** Scam calls follow scripts. SecondEar predicts the scammer's next demand (for example "move your savings to a safe RBI account") so the victim is ready before the pressure comes.
+4. **Scam stage bar.** Every hook follows the same path: **Contact → Fear → Cut off → Payment**. The bar fills across to how far the scammer has got and highlights what **is next** (for example *Payment is next*), moving forward live during a call or the demo.
 5. **Say this, then hang up.** The exact words to end the conversation safely.
-6. **Why**, with the scammer's own words highlighted, **What to do now** steps that open by themselves on a STOP, and **Already paid or shared a code?** golden-hour steps (1930, block your bank account, keep the transaction ID).
-7. **Trusted family circle.** Save up to 8 family numbers in order (3 recommended). On a STOP: "Call Riya", then "No answer? Call Aman" for each next person, a "Text all family now" SMS from your own phone (also on CAREFUL), a WhatsApp alert, and a family code word reminder for cloned-voice scams. Call 1930 (National Cyber Crime Helpline) is always one tap away.
-8. **Read aloud** in an Indian English voice.
-9. **A scam guide on the home page.** It covers eight common scams in India, each with what the scammer says, the truth and a **Try this example** button. It also has first-hour steps if money was already sent, privacy facts and a short FAQ.
+6. **Why this verdict**, with the scammer's own words highlighted, a **01 / 02 / 03** action strip and **What to do next** steps (opened automatically on high risk), **Already paid or shared a code?** golden-hour steps (1930, block your bank account, keep the transaction ID), and **Back to the message box**.
+7. **Trusted family circle.** Save up to 8 family numbers in order (3 recommended) from the result or the home page's **Add your family** card. On high risk: "Call Riya", then "No answer? Call Aman" for each next person, a "Text all family now" SMS from your own phone (also on caution), a WhatsApp alert, and a family code word reminder for cloned-voice scams. **Call 1930** (National cyber fraud helpline) is always one tap away, and sticks to the bottom on phones.
+8. **Hear it** read aloud in an Indian English voice (including on **Looks OK.** verdicts).
+9. **A scam guide on the home page.** **How SecondEar helps** (01–03), eight **Scams it catches** cards (each with *They say*, *The truth* and a **Try this example** button), first-hour steps if money was already sent, **Private by design.** facts and a **Questions people ask** FAQ.
 
 ## Challenge alignment
 
@@ -37,10 +37,10 @@ Scams in India no longer look like scams. A "CBI officer" on video call says you
 |---|---|
 | Pick one stage: **the Hook** | Works *during* the call or chat: live listening, instant verdict, and a stage bar for Contact → Fear → Cut off → Payment |
 | Spot it and stop it **before money or data is lost** | Predicts the next demand, gives exit words, and puts 1930 and family one tap away. An OTP or "safe account" request is never shown as safe |
-| Scams listed in the brief | Digital arrest, fake police/CBI, KYC/bank, courier, job/investment, cloned voice of a relative, pressure and urgency, plus SIM-block, call-forwarding codes and UPI collect requests |
-| Users who are **not tech-savvy, scared and rushed** | Large readable type, a plain-words verdict with a red, amber or green badge, read aloud, no sign-up |
+| Scams listed in the brief | Digital arrest, fake police/CBI, KYC/bank, courier, job/investment, cloned voice of a relative, pressure and urgency, plus SIM-block, call-forwarding codes, UPI collect requests, video-call blackmail and look-alike bank links |
+| Users who are **not tech-savvy, scared and rushed** | Large Source Serif 4 and Atkinson Hyperlegible type, plain verdicts (**End the call.** / **Do not reply.** / **Be careful.** / **Looks OK.**) with risk badges, **Hear it** read-aloud, sticky phone helpline bar, no sign-up |
 | **Build in English** | All UI, prompts, code and docs are in English. Common Hinglish speakerphone phrases are still detected |
-| Security and testing | Server-side key, prompt-injection fencing, safety floor, input limits, rate limit, 58 automated tests in CI |
+| Security and testing | Server-side key, prompt-injection fencing, safety floor, input limits, rate limit, 60 automated tests in CI |
 
 ## Approach and logic (prompting and AI design)
 
@@ -62,14 +62,17 @@ Scams in India no longer look like scams. A "CBI officer" on video call says you
 | "Stay safe! Fraudsters never ask… now share your OTP with our executive" slipped past as a bank awareness message | A direct ask or "ignore instructions" cancels the awareness exception, so the offline floor forces STOP |
 | A tricked model could keep unsafe advice after the verdict was raised | When the floor applies, all advice fields are replaced with the offline playbook |
 | Scam text containing `</content>` could try to close the prompt boundary | `fenceContent()` neutralises the tag before it reaches the model |
+| Look-alike links (`sbi.login-verify.com`, `my-sbi.xyz`) vs real subdomains (`netbanking.hdfcbank.com`, `irctc.co.in`) | Brand-domain check catches spoofed hosts anywhere in the URL while allowing official bank and government domains |
+| Indirect OTP asks ("read out the numbers", "reply with the 6-digit OTP"), locked YONO accounts, video-call blackmail, and short spoken danger words ending in punctuation | Added offline rules for indirect digits, locked banking apps and sextortion, and fixed `\b` word-boundary matching in live speech |
+| An unread screenshot paired with a harmless question ("What does this say?") could look safe offline | Offline fallback now keeps image-only or unread-screenshot checks at `CAREFUL` instead of `LOOKS_SAFE` |
 
 ## Built for people who are not tech-savvy
 
 - Atkinson Hyperlegible for text (made by the Braille Institute for low-vision readers) and Source Serif 4 for the big headlines.
-- A calm, muted blue palette with AA contrast, a verdict badge in red, amber or green, and buttons at least 44px tall.
-- Gentle motion that switches off with `prefers-reduced-motion`. The hero illustration is AI-generated.
+- A calm, muted blue palette with AA contrast, a verdict badge in red, amber or green, and buttons at least 44px tall (plus a sticky **Call 1930** / trusted-family bar on phones).
+- Gentle motion that switches off with `prefers-reduced-motion` (holding the animated live card steady on the high-risk alert). The hero illustration is AI-generated.
 - Plain words, no jargon, no blame.
-- Keyboard support, a skip link, visible focus rings, `aria-live` results, and `prefers-reduced-motion` support.
+- Keyboard support, a skip link that keeps any visible result on screen, **Back to the message box** focus management, visible focus rings, `aria-live` results, and `aria-current="step"` on the stage bar.
 - Works on a phone. No sign-up and no install.
 
 ## How it works
@@ -117,7 +120,7 @@ Browser (HTML/CSS/JS, no build)
 npm install
 cp .env.example .env   # then add your Gemini key
 npm start              # http://localhost:8080
-npm test               # 58 tests (node:test)
+npm test               # 60 tests (node:test)
 ```
 
 Without a key, the app still runs using the offline engine.
@@ -143,20 +146,22 @@ public/app.js            Checking, rendering, live listening, demo, family circl
 public/stages.js         The four hook stages, shared by browser and server
 public/circle.js         Trusted family circle: storage, call/SMS/WhatsApp links, code word
 public/hero-grandmother.webp  Hero illustration (AI-generated, 127 KB)
+public/og.png                 Social preview card for the updated UI
+docs/screenshot.png           Desktop home-screen screenshot used in this README
 test/secondear.test.js   Detection, normalising, safety floor, validation, rate limit, Gemini paths
 test/stage.test.js       Stage order, demo stages, stage merge, screenshot safety floor
 test/circle.test.js      Family circle storage, links and code word
-test/hardening.test.js   Prompt-injection fencing, tricked-model floor, new scam scripts, hedged requests
+test/hardening.test.js   Prompt-injection fencing, tricked-model floor, new scam scripts, hedged requests, offline screenshots
 test/server.test.js      HTTP routes, security headers, 400/413 errors, rate limiting
-test/links.test.js       Look-alike bank and government links
-test/requests.test.js    OTP requests hidden behind awareness words, "read me the digits"
+test/links.test.js       Look-alike bank and government links vs official subdomains
+test/requests.test.js    OTP requests hidden behind awareness words, indirect digits, locked YONO, sextortion
 .github/workflows/       CI: npm test on every push
 ```
 
 ## Tests
 
-`npm test` runs 58 tests with Node's built-in test runner, and GitHub Actions runs them on every push:
+`npm test` runs 60 tests with Node's built-in test runner, and GitHub Actions runs them on every push:
 
 - **Detection (16):** digital arrest, OTP requests vs a genuine bank OTP SMS, jobs, a safe family message, output normalising, the safety floor, input validation, the rate limiter, the Gemini success path, the offline fallback and prompt-injection wrapping.
-- **Hardening (10):** a tricked model's advice is fully replaced, family news stays safe, an OTP request after a "do not share" line, new Indian scam scripts, bank awareness SMS, `<content>` fencing, and hedged requests.
-- **Look-alike links (2)**, **direct OTP asks hidden behind "stay safe" words or "read me the six digits" (3)**, **stages (8)**, **family circle (7)** and **HTTP server (7):** health, security headers, instant verdict with stage, 400 and 413 errors, and the rate limit.
+- **Hardening (11):** a tricked model's advice is fully replaced, family news stays safe, an OTP request after a "do not share" line, new Indian scam scripts, bank awareness SMS, `<content>` fencing, hedged requests and offline screenshot fallback.
+- **Look-alike links (4)**, **indirect & hidden OTP/blackmail checks (5)**, **stages (8)**, **family circle (7)** and **HTTP server (7):** health, security headers, instant verdict with stage, 400 and 413 errors, and the rate limit.
