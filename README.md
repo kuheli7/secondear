@@ -39,7 +39,7 @@ Scams in India no longer look like scams. A "CBI officer" on video call says you
 | Scams listed in the brief | Digital arrest, fake police/CBI, KYC/bank, courier, job/investment, cloned voice of a relative, pressure and urgency, plus SIM-block, call-forwarding codes and UPI collect requests |
 | Users who are **not tech-savvy, scared and rushed** | Large Atkinson Hyperlegible type, traffic-signal verdict, read aloud, little text, no sign-up |
 | **Build in English** | All UI, prompts, code and docs are in English. Common Hinglish speakerphone phrases are still detected |
-| Security and testing | Server-side key, prompt-injection fencing, safety floor, input limits, rate limit, 53 automated tests in CI |
+| Security and testing | Server-side key, prompt-injection fencing, safety floor, input limits, rate limit, 57 automated tests in CI |
 
 ## Approach and logic (prompting and AI design)
 
