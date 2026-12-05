@@ -15,11 +15,13 @@
     <meta property="og:image:height" content="630">
     <meta property="og:image:alt" content="SecondEar: Is this a scam? A STOP verdict with the scam stage bar.">
     <meta name="twitter:card" content="summary_large_image">
-    <link rel="icon" href="/favicon.svg?v=18" type="image/svg+xml">
+    <link rel="icon" href="/favicon.svg?v=20" type="image/svg+xml">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="apple-touch-icon" href="/icon-192.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&amp;family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&amp;display=swap">
-    <link rel="stylesheet" href="/styles.css?v=18">
+    <link rel="stylesheet" href="/styles.css?v=20">
   </head>
   <body>
     <a class="skip" href="#msg">Skip to the message box</a>
@@ -173,6 +175,15 @@
               <p class="report"><a href="https://cybercrime.gov.in" target="_blank" rel="noopener noreferrer">File a complaint on cybercrime.gov.in</a></p>
             </details>
           </div>
+          <!-- Official places to report, one tap each; they open in a new tab -->
+          <section class="report-row" aria-labelledby="report-title">
+            <h3 id="report-title">Report it to the government</h3>
+            <ul>
+              <li><a href="https://cybercrime.gov.in" target="_blank" rel="noopener noreferrer"><b>cybercrime.gov.in</b><span>File a cyber fraud complaint</span></a></li>
+              <li><a href="https://sancharsaathi.gov.in/sfc/" target="_blank" rel="noopener noreferrer"><b>Chakshu, Sanchar Saathi</b><span>Report the fraud call or SMS number</span></a></li>
+              <li><a href="tel:1930"><b>1930</b><span>Cyber fraud helpline, open all day</span></a></li>
+            </ul>
+          </section>
           <button type="button" class="text-btn" id="back-to-check">Back to the message box</button>
         </div>
       </section>
@@ -258,6 +269,7 @@
             <div class="paid-actions">
               <a class="act primary small" href="tel:1930"><b><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.1.37 2.3.57 3.6.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1l-2.2 2.2Z" fill="currentColor"/></svg>Call 1930</b></a>
               <a class="paid-link" href="https://cybercrime.gov.in" target="_blank" rel="noopener noreferrer">Report on cybercrime.gov.in</a>
+            <a class="paid-link" href="https://sancharsaathi.gov.in/sfc/" target="_blank" rel="noopener noreferrer">Report the number on Chakshu</a>
             </div>
           </div>
           <ol class="paid-steps">
@@ -339,6 +351,6 @@
       </form>
     </dialog>
 
-    <script src="/app.js?v=18" type="module"></script>
+    <script src="/app.js?v=20" type="module"></script>
   </body>
 </html>
