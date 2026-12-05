@@ -13,7 +13,7 @@ Scams in India no longer look like scams. A "CBI officer" on video call says you
 
 ## What SecondEar does
 
-**Try the demo first:** tap **Watch it catch a scam call** on the live app. A scripted fake "CBI" call streams in line by line, and the verdict climbs from CAREFUL to STOP while the call is still going. No microphone needed.
+**Try the demo first:** tap **Watch it catch a fake police call** on the live app. A scripted fake "CBI" call streams in line by line, and the verdict climbs from CAREFUL to STOP while the call is still going. No microphone needed.
 
 1. **Paste, screenshot or listen.** Paste the SMS or WhatsApp message, upload a screenshot, or tap **Listen to a call**, put the call on speaker, and SecondEar transcribes it live in the browser.
 2. **Instant verdict.** A big **STOP / CAREFUL / LOOKS OK** appears in under a second from an offline red-flag engine, then Gemini refines it with a deeper reading.

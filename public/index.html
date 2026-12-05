@@ -3,145 +3,167 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SecondEar: check a scary call or message before you act</title>
-  <meta name="description" content="SecondEar is a calm AI second opinion for scared people. Paste a message, add a screenshot or let it listen to a call on speaker. It tells you if it is a scam, what the scammer will ask next, and exactly what to say.">
-  <meta name="theme-color" content="#14213d">
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <title>SecondEar: is this call or message a scam?</title>
+  <meta name="description" content="Paste a message, add a screenshot or let SecondEar listen to a call. It tells you if it is a scam, what they will ask next, and what to say.">
+  <meta name="theme-color" content="#d9bc6c">
+  <meta property="og:title" content="SecondEar: is this a scam?">
+  <meta property="og:description" content="A calm second opinion while a scammer is still on the line.">
+  <link rel="icon" href="/favicon.svg?v=10" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
-  <link rel="stylesheet" href="/styles.css?v=8">
+  <link rel="stylesheet" href="/styles.css?v=10">
 </head>
 <body>
-  <a class="skip" href="#check">Skip to the checker</a>
-  <header class="top">
-    <div class="wrap top-row">
+  <a class="skip" href="#msg">Skip to the message box</a>
+
+  <div class="sign">
+    <header class="bar wrap">
       <a class="brand" href="/" aria-label="SecondEar home">
-        <svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true"><path d="M16 2 4 7v8c0 7.5 5.1 13.4 12 15 6.9-1.6 12-7.5 12-15V7L16 2Z" fill="#f4b740"/><path d="M13 12.5a4 4 0 1 1 6.6 3c-1.4 1.2-2.1 2-2.1 3.5v.5a2 2 0 0 1-3.6 1.2" fill="none" stroke="#14213d" stroke-width="2.4" stroke-linecap="round"/></svg>
-        <span>SecondEar</span>
+        <svg class="mark" viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect x="7" y="1" width="18" height="30" rx="9" fill="#24221f"/><circle cx="16" cy="8.5" r="4" fill="#e07a6c"/><circle cx="16" cy="16" r="4" fill="#e6cc85"/><circle cx="16" cy="23.5" r="4" fill="#8cc49e"/></svg>
+        SecondEar
       </a>
-      <a class="helpline" href="tel:1930">Cyber helpline <strong>1930</strong></a>
-    </div>
-  </header>
+      <a class="pill-link" href="tel:1930" aria-label="Call 1930, the national cyber crime helpline">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.1.37 2.3.57 3.6.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1l-2.2 2.2Z" fill="currentColor"/></svg>
+        1930
+      </a>
+    </header>
 
-  <main id="main">
-    <section class="hero wrap">
-      <h1>Scared by a call or message?<br><span>Check it here before you do anything.</span></h1>
-      <p class="lede">Paste the message, add a screenshot, or put the call on speaker and let SecondEar listen. You get a clear answer, what they will ask for next, and the exact words to end it.</p>
-      <div class="demo-row">
-        <button type="button" id="demo-btn" class="btn demo">
-          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1l-2.2 2.2Z" fill="currentColor"/></svg>
-          <span id="demo-label">Watch it catch a scam call</span>
-        </button>
-        <span class="demo-note">A short fake police call. No microphone needed.</span>
+    <main class="wrap hero" id="main">
+      <h1 data-enter>Is this a scam?</h1>
+      <p class="sub" data-enter>Check before you pay, click or share.</p>
+
+      <div class="composer" data-enter>
+        <label for="msg" class="sr-only">The message, or what the caller is saying</label>
+        <textarea id="msg" rows="4" maxlength="6000" placeholder="Paste the message, or type what the caller is saying"></textarea>
+
+        <div id="shot-preview" class="shot" hidden>
+          <img id="shot-img" alt="Your screenshot">
+          <button type="button" id="shot-remove" class="text-btn">Remove photo</button>
+        </div>
+        <p id="live" class="live" hidden aria-live="polite"><span class="dot" aria-hidden="true"></span><span id="live-status">Listening. Keep the call on speaker.</span></p>
+
+        <div class="tools">
+          <button type="button" id="listen-btn" class="tool" aria-pressed="false">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 1 0-7 0v6A3.5 3.5 0 0 0 12 15Zm6-3.5a6 6 0 0 1-12 0H4a8 8 0 0 0 7 7.9V22h2v-2.6a8 8 0 0 0 7-7.9h-2Z" fill="currentColor"/></svg>
+            <span id="listen-label">Listen to call</span>
+          </button>
+          <label class="tool" for="shot-input">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Zm1 2v8.6l4-4 3.5 3.5 2-2L19 17.6V7H5Zm11 3.2a1.7 1.7 0 1 1 0-3.4 1.7 1.7 0 0 1 0 3.4Z" fill="currentColor"/></svg>
+            Add photo
+          </label>
+          <input type="file" id="shot-input" accept="image/png,image/jpeg,image/webp" class="sr-only">
+          <button type="button" id="check-btn" class="go">Check</button>
+        </div>
       </div>
-    </section>
+      <p id="error" class="error" role="alert" hidden></p>
 
-    <section id="check" class="wrap card" aria-labelledby="check-title">
-      <h2 id="check-title" class="sr-only">Check a message or call</h2>
-      <label for="msg" class="field-label">What did they say or send?</label>
-      <textarea id="msg" rows="5" maxlength="6000" placeholder="Example: This is CBI. A parcel in your name had drugs. Stay on video call and do not tell anyone…"></textarea>
-
-      <div id="shot-preview" class="shot" hidden>
-        <img id="shot-img" alt="Your screenshot">
-        <button type="button" id="shot-remove" class="link-btn">Remove screenshot</button>
-      </div>
-
-      <div id="live" class="live" hidden aria-live="polite">
-        <span class="dot" aria-hidden="true"></span>
-        <span id="live-status">Listening to the call… keep it on speaker.</span>
-      </div>
-
-      <div class="actions">
-        <button type="button" id="check-btn" class="btn primary">Check it</button>
-        <label class="btn ghost" for="shot-input">Add screenshot</label>
-        <input type="file" id="shot-input" accept="image/png,image/jpeg,image/webp" class="sr-only">
-        <button type="button" id="listen-btn" class="btn ghost" aria-pressed="false">Listen to a call</button>
-      </div>
-
-      <div class="samples">
-        <span class="samples-label" id="samples-label">Try an example:</span>
-        <div class="chips" role="group" aria-labelledby="samples-label">
-          <button type="button" class="chip" data-sample="arrest">Fake CBI call</button>
-          <button type="button" class="chip" data-sample="kyc">Bank KYC SMS</button>
-          <button type="button" class="chip" data-sample="family">Family emergency</button>
+      <div class="try" data-enter>
+        <span id="try-label">Or try one:</span>
+        <div class="chips" role="group" aria-labelledby="try-label">
+          <button type="button" class="chip" data-sample="arrest">Police call</button>
+          <button type="button" class="chip" data-sample="kyc">Bank SMS</button>
+          <button type="button" class="chip" data-sample="family">Son in trouble</button>
           <button type="button" class="chip" data-sample="job">Job offer</button>
           <button type="button" class="chip" data-sample="safe">Normal message</button>
         </div>
       </div>
-      <p id="error" class="error" role="alert" hidden></p>
-    </section>
 
-    <section id="result" class="wrap result" aria-live="polite" aria-busy="false" hidden>
-      <div id="verdict" class="verdict">
-        <div class="verdict-top">
-          <p id="verdict-word" class="verdict-word"></p>
-          <p id="source" class="source"></p>
-        </div>
-        <p id="headline" class="headline"></p>
-        <div class="meter" role="meter" aria-label="Scam risk" aria-valuemin="0" aria-valuemax="100" id="meter">
-          <span id="meter-fill"></span>
-        </div>
-        <p class="meter-label"><span id="scam-type"></span><span id="risk-num"></span></p>
-        <button type="button" id="speak-btn" class="btn small light">Read this aloud</button>
+      <button type="button" id="demo-btn" class="demo" aria-pressed="false" data-enter>
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5L8 5.5Z" fill="currentColor"/></svg>
+        <span id="demo-label">Watch it catch a fake police call</span>
+      </button>
+    </main>
+  </div>
+
+  <section id="result" class="wrap result" aria-live="polite" aria-busy="false" aria-labelledby="verdict-word" hidden>
+    <div id="verdict" class="verdict">
+      <div class="verdict-row">
+        <div class="signal" aria-hidden="true"><i class="lamp r"></i><i class="lamp a"></i><i class="lamp g"></i></div>
+        <span id="source" class="source"></span>
       </div>
-
-      <div class="grid">
-        <article class="panel next">
-          <h3>What they will ask you next</h3>
-          <p id="next-move"></p>
-        </article>
-        <article class="panel say">
-          <h3>Say this, then hang up</h3>
-          <p id="say-this" class="say-text"></p>
-          <button type="button" id="copy-btn" class="btn small ghost">Copy words</button>
-        </article>
+      <h2 id="verdict-word" class="word"></h2>
+      <p id="headline" class="headline"></p>
+      <div class="verdict-foot">
+        <span id="scam-type" class="kind"></span>
+        <button type="button" id="speak-btn" class="hear">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4V9Zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4Zm-2.5-8.7v2.1a7 7 0 0 1 0 13.2v2.1a9 9 0 0 0 0-17.4Z" fill="currentColor"/></svg>
+          Hear it
+        </button>
       </div>
+    </div>
 
-      <article class="panel">
-        <h3>Why we think so</h3>
-        <ul id="flags" class="flags"></ul>
-      </article>
-
-      <article class="panel">
-        <h3>Do this now</h3>
-        <ol id="steps" class="steps"></ol>
-        <p id="never" class="never"></p>
-      </article>
-
-      <div class="help-row">
-        <a class="btn danger" href="tel:1930">Call 1930 helpline</a>
-        <a id="trusted-call" class="btn ghost" href="#trusted">Call my trusted person</a>
-        <a class="btn ghost" href="https://cybercrime.gov.in" target="_blank" rel="noopener noreferrer">Report on cybercrime.gov.in</a>
+    <div id="advice" class="advice">
+      <div class="note next">
+        <h3>Next, they will ask</h3>
+        <p id="next-move"></p>
       </div>
-    </section>
+      <div class="note say">
+        <h3>Say this, then hang up</h3>
+        <p id="say-this"></p>
+      </div>
+    </div>
 
-    <section id="trusted" class="wrap card small-card" aria-labelledby="trusted-title">
-      <h2 id="trusted-title">Your trusted person</h2>
-      <p>Save the number of a son, daughter or friend. When something feels wrong, one tap calls them.</p>
-      <form id="trusted-form" class="trusted-form">
-        <label for="trusted-name" class="sr-only">Name</label>
-        <input id="trusted-name" type="text" placeholder="Name (e.g. Riya)" maxlength="40" autocomplete="off">
-        <label for="trusted-phone" class="sr-only">Phone number</label>
-        <input id="trusted-phone" type="tel" placeholder="Phone number" maxlength="15" inputmode="tel" autocomplete="off">
-        <button type="submit" class="btn ghost">Save</button>
-      </form>
-      <p id="trusted-saved" class="muted" aria-live="polite"></p>
-    </section>
+    <div class="calls">
+      <a class="call red" href="tel:1930">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.1.37 2.3.57 3.6.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1l-2.2 2.2Z" fill="currentColor"/></svg>
+        Call 1930
+      </a>
+      <button type="button" id="family-btn" class="call">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm0 2c-4.4 0-8 2.2-8 5v2h16v-2c0-2.8-3.6-5-8-5Z" fill="currentColor"/></svg>
+        <span id="family-label">Add family number</span>
+      </button>
+    </div>
 
-    <section class="wrap rules" aria-labelledby="rules-title">
-      <h2 id="rules-title">Three rules that stop most scams</h2>
-      <ol>
-        <li><strong>No real officer arrests you on a video call.</strong> "Digital arrest" does not exist.</li>
-        <li><strong>Never share an OTP, PIN or CVV.</strong> Not with the bank, police or family.</li>
-        <li><strong>If they say "keep it secret", tell someone.</strong> Secrecy is the scammer's main tool.</li>
-      </ol>
-    </section>
-  </main>
+    <details class="fold">
+      <summary>Why</summary>
+      <ul id="flags" class="flags"></ul>
+    </details>
+    <details class="fold">
+      <summary>What to do now</summary>
+      <ol id="steps" class="steps"></ol>
+      <p id="never" class="never"></p>
+      <p class="report"><a href="https://cybercrime.gov.in" target="_blank" rel="noopener noreferrer">Report it on cybercrime.gov.in</a></p>
+    </details>
+  </section>
+
+  <section class="wrap rules" aria-labelledby="rules-title">
+    <h2 id="rules-title">Three things to remember</h2>
+    <ul class="rule-list">
+      <li>
+        <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v2.5l4-2.5v10l-4-2.5V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" fill="currentColor"/><path d="M2 3l20 18" stroke="#a2483d" stroke-width="2.6"/></svg>
+        <p>Police never arrest anyone on a video call.</p>
+      </li>
+      <li>
+        <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1h1Zm2 0h6V8a3 3 0 0 0-6 0v2Z" fill="currentColor"/></svg>
+        <p>Never share an OTP or PIN. Not even with the bank.</p>
+      </li>
+      <li>
+        <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm7.5 0a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM9 13c-3.9 0-7 2-7 4.5V20h14v-2.5C16 15 12.9 13 9 13Zm7.5 0c-.6 0-1.2.1-1.7.2 1.4.9 2.2 2.1 2.2 3.8V20h5v-2.3c0-2.6-2.5-4.7-5.5-4.7Z" fill="currentColor"/></svg>
+        <p>Told to keep it secret? Tell your family.</p>
+      </li>
+    </ul>
+  </section>
 
   <footer class="wrap foot">
-    <p>SecondEar does not save your messages or recordings. Built with Gemini on Google Cloud Run for PromptWars Bengaluru 2026.</p>
+    <p>Nothing you check is saved. Built with Gemini on Google Cloud Run.</p>
   </footer>
-  <script src="/app.js?v=8" type="module"></script>
+
+  <dialog id="family-dialog" class="dialog" aria-labelledby="family-title">
+    <form id="family-form" method="dialog">
+      <h2 id="family-title">Family number</h2>
+      <label for="family-name">Name</label>
+      <input id="family-name" type="text" maxlength="40" autocomplete="off" placeholder="Riya">
+      <label for="family-phone">Phone number</label>
+      <input id="family-phone" type="tel" maxlength="15" inputmode="tel" autocomplete="off" placeholder="98xxxxxxxx">
+      <p id="family-error" class="error" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" id="family-cancel" class="text-btn">Cancel</button>
+        <button type="submit" class="go">Save number</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="/app.js?v=10" type="module"></script>
 </body>
 </html>
