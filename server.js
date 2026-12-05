@@ -35,7 +35,7 @@ app.use((req, res, next) => {
 app.use(express.json({ limit: "6mb" }));
 app.use(express.static(path.join(__dirname, "public"), { maxAge: "1h", extensions: ["html"] }));
 
-app.get("/healthz", (req, res) => res.json({ ok: true, gemini: Boolean(process.env.GEMINI_API_KEY) }));
+app.get("/api/health", (req, res) => res.json({ ok: true, gemini: Boolean(process.env.GEMINI_API_KEY) }));
 
 const limiter = createRateLimiter({ windowMs: 60_000, max: 20 });
 

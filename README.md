@@ -5,7 +5,7 @@
 Built for PromptWars x Quad Bengaluru 2026: *Fraud Shield: Fighting AI-Powered Scams*.
 Stage chosen: **The Hook**, the moment a scammer builds panic and trust and pushes the victim to act.
 
-Live app: _added after deploy_
+**Live app:** https://secondear-1097141934092.asia-south1.run.app
 
 ## The problem
 
