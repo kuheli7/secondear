@@ -18,12 +18,12 @@ const WORD = { STOP: "Do not reply.", CAREFUL: "Be careful.", LOOKS_SAFE: "Looks
 const RISK = { STOP: "High risk", CAREFUL: "Use caution", LOOKS_SAFE: "Low risk" };
 
 // Optional modules. The page keeps working without them.
-const stagesMod = await import("./stages.js?v=26").catch(() => null);
-const circleMod = await import("./circle.js?v=26").catch(() => null);
-const guidedMod = await import("./guided.js?v=26").catch(() => null);
-const rulesMod = await import("./rules.js?v=26").catch(() => null);
-const i18nMod = await import("./i18n.js?v=26").catch(() => null);
-const panicMod = await import("./panic.js?v=26").catch(() => null);
+const stagesMod = await import("./stages.js?v=27").catch(() => null);
+const circleMod = await import("./circle.js?v=27").catch(() => null);
+const guidedMod = await import("./guided.js?v=27").catch(() => null);
+const rulesMod = await import("./rules.js?v=27").catch(() => null);
+const i18nMod = await import("./i18n.js?v=27").catch(() => null);
+const panicMod = await import("./panic.js?v=27").catch(() => null);
 const STAGE_ORDER = ["CONTACT", "FEAR", "ISOLATION", "PAYMENT"];
 const stageIndex = k => (stagesMod?.stageIndex ? stagesMod.stageIndex(k) : STAGE_ORDER.indexOf(k));
 const higherStage = (a, b) => (stagesMod?.higherStage ? stagesMod.higherStage(a, b) : (stageIndex(b) > stageIndex(a) ? b : a));
@@ -34,8 +34,29 @@ const state = { image: null, audio: null, requestId: 0, lastAnswer: null, listen
 let showResult = false;
 
 // ---------- Checking: instant offline answer, then Gemini ----------
+let deviceId;
+// Older phones (Chrome before 92) have no crypto.randomUUID, so fall back to random bytes.
+function newDeviceId() {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  return Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
+}
+function getDeviceId() {
+  if (deviceId) return deviceId;
+  try {
+    deviceId = localStorage.getItem("secondear.device");
+    if (!deviceId) {
+      deviceId = newDeviceId();
+      localStorage.setItem("secondear.device", deviceId);
+    }
+  } catch {
+    deviceId ||= newDeviceId();
+  }
+  return deviceId;
+}
+
 async function postJSON(url, body) {
-  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "X-Device-Id": getDeviceId() }, body: JSON.stringify(body) });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || "That did not work. Please try again.");
   return data;
