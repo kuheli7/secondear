@@ -37,6 +37,7 @@ Scams in India no longer look like scams. A "CBI officer" on video call says you
 12. **Not sure? Answer 3 questions.** With nothing to paste, the person answers three Yes / No / Not sure questions (Are they scaring or rushing you? Keeping it secret? Asking for money, a code or an app?) and gets the same result screen. A money or code request is always STOP, and three answers are never enough to say "safe".
 13. **Panic mode.** On a STOP verdict the whole screen becomes one instruction, **STOP. Hang up.**, with one big button that calls the first trusted family member (or 1930), a **Tell family** SMS and a **Why?** button for the full result. It opens once per check, moves keyboard focus to the call button, closes with Escape and respects reduced motion.
 14. **WhatsApp bot (optional).** Forward a suspicious message, screenshot or voice note to the SecondEar WhatsApp number and get the verdict, what to say, the 1930 reminder and a one-tap "Warn your family" link. It stays off until the four `WHATSAPP_*` keys are set (see below).
+15. **Natural voice.** Hear it reads the result aloud in a warm, calm Gemini voice in the selected language (Gemini 3.8 Flash-Lite TTS), and falls back to the phone's own voice offline.
 
 ## Challenge alignment
 
@@ -47,7 +48,7 @@ Scams in India no longer look like scams. A "CBI officer" on video call says you
 | Scams listed in the brief | Digital arrest, fake police/CBI, KYC/bank, courier, job/investment, cloned voice of a relative, pressure and urgency, plus SIM-block, call-forwarding codes, UPI collect requests, video-call blackmail and look-alike bank links |
 | Users who are **not tech-savvy, scared and rushed** | Large Source Serif 4 and Atkinson Hyperlegible type, plain verdicts (**End the call.** / **Do not reply.** / **Be careful.** / **Looks OK.**) with risk badges, **Hear it** read-aloud, prominent Android Share → SecondEar callout, sticky phone helpline bar, no sign-up |
 | **Build in English + Vernacular Reach** | Default UI, prompts, code and docs are in English, with a top-bar selector for **English (`EN`)**, **Hindi (`हिन्दी`)**, **Bengali (`বাংলা`)**, **Tamil (`தமிழ்`)**, **Kannada (`ಕನ್ನಡ`)**, and **Telugu (`తెలుగు`)**, plus Hinglish scam detection |
-| Security and testing | Server-side key, prompt-injection fencing, SSRF-safe link expansion, safety floor, input limits, rate limit, 99 automated tests in CI (`npm test`) and a 20-case golden eval (`npm run eval`) |
+| Security and testing | Server-side key, prompt-injection fencing, SSRF-safe link expansion, safety floor, input limits, rate limit, 124 automated tests in CI (`npm test`) and a 20-case golden eval (`npm run eval`) |
 
 ## Approach and logic (prompting and AI design)
 
@@ -133,11 +134,12 @@ Browser (HTML/CSS/JS, no build)
 npm install
 cp .env.example .env   # then add your Gemini key
 npm start              # http://localhost:8080
-npm test               # 111 tests (node:test)
+npm test               # 124 tests (node:test)
 npm run eval           # 20-case golden benchmark (add `-- --live` for Gemini)
 ```
 
 Without a key, the app still runs using the offline engine.
+With `GEMINI_API_KEY` set, the optional environment variables `GEMINI_TTS_MODEL` and `GEMINI_TTS_VOICE` override the read-aloud defaults `gemini-3.8-flash-lite-tts` and `Sulafat`.
 
 ## Deploy
 
@@ -194,12 +196,13 @@ test/features.test.js    Short-link SSRF guards, audio/lang validation, audio fl
 
 ## Tests
 
-`npm test` runs 111 tests with Node's built-in test runner, and GitHub Actions runs them on every push:
+`npm test` runs 124 tests with Node's built-in test runner, and GitHub Actions runs them on every push:
 
 - **Detection (16):** digital arrest, OTP requests vs a genuine bank OTP SMS, jobs, a safe family message, output normalising, the safety floor, input validation, the rate limiter, the Gemini success path, the offline fallback and prompt-injection wrapping.
 - **Hardening (11):** a tricked model's advice is fully replaced, family news stays safe, an OTP request after a "do not share" line, new Indian scam scripts, bank awareness SMS, `<content>` fencing, hedged requests and offline screenshot fallback.
 - **New capabilities (11):** a Gemini-written Yes/No question cannot lower flagged content to safe, SSRF-safe short-link expansion (`isPrivateIp`, DNS/redirect guards), audio MIME/base64/size/combined-cap & `lang` validation, Gemini audio `extracted_text` safety floor & `AbortController` signal wiring, expanded-link scanning, `CAREFUL` clarifiers, complete `en`/`hi`/`bn`/`ta`/`kn`/`te` translations, and `1930` incident report summary formatting.
-- **Look-alike links (4)**, **indirect & hidden OTP/blackmail checks (8)**, **stages (8)**, **3-question check (4)**, **family circle (8)** and **HTTP server (7):** health, security headers, instant verdict with stage, 400 and 413 errors, and the rate limit.
+- **Look-alike links (4)**, **indirect & hidden OTP/blackmail checks (8)**, **stages (8)**, **3-question check (4)**, **family circle (8)**, **panic mode (6)**, **WhatsApp (24)** and **HTTP server (11)**.
+- **Speech (13)** covers WAV responses, Gemini configuration, sentence pauses, input limits, caching, rate limits, failure responses, and logging that omits the transcript.
 
 `npm run test:e2e` runs the Playwright browser tests using offline rules and a 390 × 844 phone viewport.
 CI runs them before every deploy. A live smoke check confirms Gemini answers after each deploy.
