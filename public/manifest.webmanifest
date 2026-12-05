@@ -1,0 +1,15 @@
+{
+  "name": "SecondEar: is this a scam?",
+  "short_name": "SecondEar",
+  "description": "A calm second opinion while a scammer is still on the line.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f4f5f3",
+  "theme_color": "#e3e9f0",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ],
+  "share_target": { "action": "/", "method": "GET", "params": { "title": "title", "text": "text", "url": "url" } },
+  "shortcuts": [{ "name": "Call 1930", "short_name": "Call 1930", "url": "/?call=1930" }]
+}

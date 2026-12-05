@@ -30,6 +30,8 @@ Scams in India no longer look like scams. A "CBI officer" on video call says you
 7. **Trusted family circle.** Save up to 8 family numbers in order (3 recommended) from the result or the home page's **Add your family** card. On high risk: "Call Riya", then "No answer? Call Aman" for each next person, a "Text all family now" SMS from your own phone (also on caution), a WhatsApp alert, and a family code word reminder for cloned-voice scams. **Call 1930** (National cyber fraud helpline) is always one tap away, and sticks to the bottom on phones.
 8. **Hear it** read aloud in an Indian English voice (including on **Looks OK.** verdicts).
 9. **A scam guide on the home page.** **How SecondEar helps** (01–03), eight **Scams it catches** cards (each with *They say*, *The truth* and a **Try this example** button), first-hour steps if money was already sent, **Private by design.** facts and a **Questions people ask** FAQ.
+10. **Report it in one tap.** The result links to **cybercrime.gov.in**, **Chakshu on Sanchar Saathi** (to report the fraud number) and **1930**.
+11. **Installs like an app.** Add it to the home screen, then share a suspicious WhatsApp or SMS message straight into SecondEar to check it. Long-press the icon for a **Call 1930** shortcut.
 
 ## Challenge alignment
 
@@ -40,7 +42,7 @@ Scams in India no longer look like scams. A "CBI officer" on video call says you
 | Scams listed in the brief | Digital arrest, fake police/CBI, KYC/bank, courier, job/investment, cloned voice of a relative, pressure and urgency, plus SIM-block, call-forwarding codes, UPI collect requests, video-call blackmail and look-alike bank links |
 | Users who are **not tech-savvy, scared and rushed** | Large Source Serif 4 and Atkinson Hyperlegible type, plain verdicts (**End the call.** / **Do not reply.** / **Be careful.** / **Looks OK.**) with risk badges, **Hear it** read-aloud, sticky phone helpline bar, no sign-up |
 | **Build in English** | All UI, prompts, code and docs are in English. Common Hinglish speakerphone phrases are still detected |
-| Security and testing | Server-side key, prompt-injection fencing, safety floor, input limits, rate limit, 60 automated tests in CI |
+| Security and testing | Server-side key, prompt-injection fencing, safety floor, input limits, rate limit, 62 automated tests in CI |
 
 ## Approach and logic (prompting and AI design)
 
@@ -120,7 +122,7 @@ Browser (HTML/CSS/JS, no build)
 npm install
 cp .env.example .env   # then add your Gemini key
 npm start              # http://localhost:8080
-npm test               # 60 tests (node:test)
+npm test               # 62 tests (node:test)
 ```
 
 Without a key, the app still runs using the offline engine.
@@ -160,7 +162,7 @@ test/requests.test.js    OTP requests hidden behind awareness words, indirect di
 
 ## Tests
 
-`npm test` runs 60 tests with Node's built-in test runner, and GitHub Actions runs them on every push:
+`npm test` runs 62 tests with Node's built-in test runner, and GitHub Actions runs them on every push:
 
 - **Detection (16):** digital arrest, OTP requests vs a genuine bank OTP SMS, jobs, a safe family message, output normalising, the safety floor, input validation, the rate limiter, the Gemini success path, the offline fallback and prompt-injection wrapping.
 - **Hardening (11):** a tricked model's advice is fully replaced, family news stays safe, an OTP request after a "do not share" line, new Indian scam scripts, bank awareness SMS, `<content>` fencing, hedged requests and offline screenshot fallback.

@@ -40,3 +40,16 @@ test("reply-with-OTP, a locked YONO account and video call blackmail are caught"
   assert.equal(s.verdict, "STOP");
   assert.equal(s.scam_key, "SEXTORTION");
 });
+
+test("isolation said indirectly is never shown as safe", () => {
+  for (const t of [
+    "Keep me on the phone. We need to sort this out quietly before you speak to anyone else.",
+    "Stay on the line and do not talk to anyone until this is resolved.",
+    "Settle the matter privately, without telling your family.",
+  ]) assert.notEqual(scanText(t).verdict, "LOOKS_SAFE", t);
+});
+
+test("ordinary plans that mention a phone or talking stay safe", () => {
+  for (const t of ["Lunch is at one. See you there.", "I will call you on the phone after the meeting.", "Talk to your doctor before you change the dose."])
+    assert.equal(scanText(t).verdict, "LOOKS_SAFE", t);
+});

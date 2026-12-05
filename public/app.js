@@ -18,8 +18,8 @@ const WORD = { STOP: "Do not reply.", CAREFUL: "Be careful.", LOOKS_SAFE: "Looks
 const RISK = { STOP: "High risk", CAREFUL: "Use caution", LOOKS_SAFE: "Low risk" };
 
 // Optional modules (stage order, trusted circle). The page keeps working without them.
-const stagesMod = await import("./stages.js?v=18").catch(() => null);
-const circleMod = await import("./circle.js?v=19").catch(() => null);
+const stagesMod = await import("./stages.js?v=21").catch(() => null);
+const circleMod = await import("./circle.js?v=21").catch(() => null);
 const STAGE_ORDER = ["CONTACT", "FEAR", "ISOLATION", "PAYMENT"];
 const stageIndex = k => (stagesMod?.stageIndex ? stagesMod.stageIndex(k) : STAGE_ORDER.indexOf(k));
 const higherStage = (a, b) => (stagesMod?.higherStage ? stagesMod.higherStage(a, b) : (stageIndex(b) > stageIndex(a) ? b : a));
@@ -523,3 +523,13 @@ document.querySelectorAll("[data-sample]").forEach(b => b.addEventListener("clic
   check();
 }));
 renderCircle(null);
+
+// Installed app: a message shared from WhatsApp or SMS arrives as ?text=, and the
+// home-screen shortcut arrives as ?call=1930. Clear the address afterwards so a reload does not repeat it.
+{
+  const params = new URLSearchParams(location.search);
+  const shared = [params.get("title"), params.get("text"), params.get("url")].filter(Boolean).join(" ").trim();
+  if (params.get("call") === "1930") location.href = "tel:1930";
+  else if (shared) { $("msg").value = shared.slice(0, 6000); check(); }
+  if (params.size) history.replaceState(null, "", location.pathname);
+}
