@@ -35,6 +35,8 @@ Scams in India no longer look like scams. A "CBI officer" on video call says you
 10. **Report it in one tap.** The result links to **cybercrime.gov.in**, **Chakshu on Sanchar Saathi** (to report the fraud number) and **1930**, plus **Copy 1930 report summary** to copy a pre-filled incident summary (verdict, flagged quotes, links/numbers and excerpt).
 11. **Android PWA Share Target + offline shell.** A prominent card inside the main input box highlights one-tap **Share → SecondEar** directly from WhatsApp or SMS (plus an automatic **Install app** button when `beforeinstallprompt` fires), bridging single-phone call audio limits where mobile browsers cannot capture in-call audio directly. Cached Service Worker assets (`/sw.js`) also run offline text checks, and long-pressing the home-screen icon reveals a **Call 1930** shortcut.
 12. **Not sure? Answer 3 questions.** With nothing to paste, the person answers three Yes / No / Not sure questions (Are they scaring or rushing you? Keeping it secret? Asking for money, a code or an app?) and gets the same result screen. A money or code request is always STOP, and three answers are never enough to say "safe".
+13. **Panic mode.** On a STOP verdict the whole screen becomes one instruction, **STOP. Hang up.**, with one big button that calls the first trusted family member (or 1930), a **Tell family** SMS and a **Why?** button for the full result. It opens once per check, moves keyboard focus to the call button, closes with Escape and respects reduced motion.
+14. **WhatsApp bot (optional).** Forward a suspicious message, screenshot or voice note to the SecondEar WhatsApp number and get the verdict, what to say, the 1930 reminder and a one-tap "Warn your family" link. It stays off until the four `WHATSAPP_*` keys are set (see below).
 
 ## Challenge alignment
 
@@ -45,7 +47,7 @@ Scams in India no longer look like scams. A "CBI officer" on video call says you
 | Scams listed in the brief | Digital arrest, fake police/CBI, KYC/bank, courier, job/investment, cloned voice of a relative, pressure and urgency, plus SIM-block, call-forwarding codes, UPI collect requests, video-call blackmail and look-alike bank links |
 | Users who are **not tech-savvy, scared and rushed** | Large Source Serif 4 and Atkinson Hyperlegible type, plain verdicts (**End the call.** / **Do not reply.** / **Be careful.** / **Looks OK.**) with risk badges, **Hear it** read-aloud, prominent Android Share → SecondEar callout, sticky phone helpline bar, no sign-up |
 | **Build in English + Vernacular Reach** | Default UI, prompts, code and docs are in English, with a top-bar selector for **English (`EN`)**, **Hindi (`हिन्दी`)**, **Bengali (`বাংলা`)**, **Tamil (`தமிழ்`)**, **Kannada (`ಕನ್ನಡ`)**, and **Telugu (`తెలుగు`)**, plus Hinglish scam detection |
-| Security and testing | Server-side key, prompt-injection fencing, SSRF-safe link expansion, safety floor, input limits, rate limit, 77 automated tests in CI (`npm test`) and a 20-case golden eval (`npm run eval`) |
+| Security and testing | Server-side key, prompt-injection fencing, SSRF-safe link expansion, safety floor, input limits, rate limit, 99 automated tests in CI (`npm test`) and a 20-case golden eval (`npm run eval`) |
 
 ## Approach and logic (prompting and AI design)
 
@@ -131,7 +133,7 @@ Browser (HTML/CSS/JS, no build)
 npm install
 cp .env.example .env   # then add your Gemini key
 npm start              # http://localhost:8080
-npm test               # 77 tests (node:test)
+npm test               # 99 tests (node:test)
 npm run eval           # 20-case golden benchmark (add `-- --live` for Gemini)
 ```
 
@@ -191,7 +193,7 @@ test/features.test.js    Short-link SSRF guards, audio/lang validation, audio fl
 
 ## Tests
 
-`npm test` runs 77 tests with Node's built-in test runner, and GitHub Actions runs them on every push:
+`npm test` runs 99 tests with Node's built-in test runner, and GitHub Actions runs them on every push:
 
 - **Detection (16):** digital arrest, OTP requests vs a genuine bank OTP SMS, jobs, a safe family message, output normalising, the safety floor, input validation, the rate limiter, the Gemini success path, the offline fallback and prompt-injection wrapping.
 - **Hardening (11):** a tricked model's advice is fully replaced, family news stays safe, an OTP request after a "do not share" line, new Indian scam scripts, bank awareness SMS, `<content>` fencing, hedged requests and offline screenshot fallback.
