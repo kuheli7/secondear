@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SecondEar: check a scary call or message before you act</title>
+  <meta name="description" content="SecondEar is a calm AI second opinion for scared people. Paste a message, add a screenshot or let it listen to a call on speaker. It tells you if it is a scam, what the scammer will ask next, and exactly what to say.">
+  <meta name="theme-color" content="#14213d">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <a class="skip" href="#check">Skip to the checker</a>
+  <header class="top">
+    <div class="wrap top-row">
+      <a class="brand" href="/" aria-label="SecondEar home">
+        <svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true"><path d="M16 2 4 7v8c0 7.5 5.1 13.4 12 15 6.9-1.6 12-7.5 12-15V7L16 2Z" fill="#f4b740"/><path d="M13 12.5a4 4 0 1 1 6.6 3c-1.4 1.2-2.1 2-2.1 3.5v.5a2 2 0 0 1-3.6 1.2" fill="none" stroke="#14213d" stroke-width="2.4" stroke-linecap="round"/></svg>
+        <span>SecondEar</span>
+      </a>
+      <a class="helpline" href="tel:1930">Cyber helpline <strong>1930</strong></a>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero wrap">
+      <h1>Scared by a call or message?<br><span>Check it here before you do anything.</span></h1>
+      <p class="lede">Paste the message, add a screenshot, or put the call on speaker and let SecondEar listen. You get a clear answer, what they will ask for next, and the exact words to end it.</p>
+    </section>
+
+    <section id="check" class="wrap card" aria-labelledby="check-title">
+      <h2 id="check-title" class="sr-only">Check a message or call</h2>
+      <label for="msg" class="field-label">What did they say or send?</label>
+      <textarea id="msg" rows="5" maxlength="6000" placeholder="Example: This is CBI. A parcel in your name had drugs. Stay on video call and do not tell anyone…"></textarea>
+
+      <div id="shot-preview" class="shot" hidden>
+        <img id="shot-img" alt="Your screenshot">
+        <button type="button" id="shot-remove" class="link-btn">Remove screenshot</button>
+      </div>
+
+      <div id="live" class="live" hidden aria-live="polite">
+        <span class="dot" aria-hidden="true"></span>
+        <span id="live-status">Listening to the call… keep it on speaker.</span>
+      </div>
+
+      <div class="actions">
+        <button type="button" id="check-btn" class="btn primary">Check it</button>
+        <label class="btn ghost" for="shot-input">Add screenshot</label>
+        <input type="file" id="shot-input" accept="image/png,image/jpeg,image/webp" class="sr-only">
+        <button type="button" id="listen-btn" class="btn ghost" aria-pressed="false">Listen to a call</button>
+      </div>
+
+      <div class="samples">
+        <span class="samples-label" id="samples-label">Try an example:</span>
+        <div class="chips" role="group" aria-labelledby="samples-label">
+          <button type="button" class="chip" data-sample="arrest">Fake CBI call</button>
+          <button type="button" class="chip" data-sample="kyc">Bank KYC SMS</button>
+          <button type="button" class="chip" data-sample="family">Family emergency</button>
+          <button type="button" class="chip" data-sample="job">Job offer</button>
+          <button type="button" class="chip" data-sample="safe">Normal message</button>
+        </div>
+      </div>
+      <p id="error" class="error" role="alert" hidden></p>
+    </section>
+
+    <section id="result" class="wrap result" aria-live="polite" aria-busy="false" hidden>
+      <div id="verdict" class="verdict">
+        <div class="verdict-top">
+          <p id="verdict-word" class="verdict-word"></p>
+          <p id="source" class="source"></p>
+        </div>
+        <p id="headline" class="headline"></p>
+        <div class="meter" role="meter" aria-label="Scam risk" aria-valuemin="0" aria-valuemax="100" id="meter">
+          <span id="meter-fill"></span>
+        </div>
+        <p class="meter-label"><span id="scam-type"></span><span id="risk-num"></span></p>
+        <button type="button" id="speak-btn" class="btn small light">Read this aloud</button>
+      </div>
+
+      <div class="grid">
+        <article class="panel next">
+          <h3>What they will ask you next</h3>
+          <p id="next-move"></p>
+        </article>
+        <article class="panel say">
+          <h3>Say this, then hang up</h3>
+          <p id="say-this" class="say-text"></p>
+          <button type="button" id="copy-btn" class="btn small ghost">Copy words</button>
+        </article>
+      </div>
+
+      <article class="panel">
+        <h3>Why we think so</h3>
+        <ul id="flags" class="flags"></ul>
+      </article>
+
+      <article class="panel">
+        <h3>Do this now</h3>
+        <ol id="steps" class="steps"></ol>
+        <p id="never" class="never"></p>
+      </article>
+
+      <div class="help-row">
+        <a class="btn danger" href="tel:1930">Call 1930 helpline</a>
+        <a id="trusted-call" class="btn ghost" href="#trusted">Call my trusted person</a>
+        <a class="btn ghost" href="https://cybercrime.gov.in" target="_blank" rel="noopener noreferrer">Report on cybercrime.gov.in</a>
+      </div>
+    </section>
+
+    <section id="trusted" class="wrap card small-card" aria-labelledby="trusted-title">
+      <h2 id="trusted-title">Your trusted person</h2>
+      <p>Save the number of a son, daughter or friend. When something feels wrong, one tap calls them.</p>
+      <form id="trusted-form" class="trusted-form">
+        <label for="trusted-name" class="sr-only">Name</label>
+        <input id="trusted-name" type="text" placeholder="Name (e.g. Riya)" maxlength="40" autocomplete="off">
+        <label for="trusted-phone" class="sr-only">Phone number</label>
+        <input id="trusted-phone" type="tel" placeholder="Phone number" maxlength="15" inputmode="tel" autocomplete="off">
+        <button type="submit" class="btn ghost">Save</button>
+      </form>
+      <p id="trusted-saved" class="muted" aria-live="polite"></p>
+    </section>
+
+    <section class="wrap rules" aria-labelledby="rules-title">
+      <h2 id="rules-title">Three rules that stop most scams</h2>
+      <ol>
+        <li><strong>No real officer arrests you on a video call.</strong> "Digital arrest" does not exist.</li>
+        <li><strong>Never share an OTP, PIN or CVV.</strong> Not with the bank, police or family.</li>
+        <li><strong>If they say "keep it secret", tell someone.</strong> Secrecy is the scammer's main tool.</li>
+      </ol>
+    </section>
+  </main>
+
+  <footer class="wrap foot">
+    <p>SecondEar does not save your messages or recordings. Built with Gemini on Google Cloud Run for PromptWars Bengaluru 2026.</p>
+  </footer>
+  <script src="/app.js" type="module"></script>
+</body>
+</html>

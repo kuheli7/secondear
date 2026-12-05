@@ -1,0 +1,72 @@
+import express from "express";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+import fs from "node:fs";
+import { analyze } from "./lib/analyze.js";
+import { offlineAnswer } from "./lib/rules.js";
+import { validateRequest, createRateLimiter } from "./lib/validate.js";
+
+// Load .env for local runs (Cloud Run injects env vars directly).
+const envFile = path.join(path.dirname(fileURLToPath(import.meta.url)), ".env");
+if (fs.existsSync(envFile)) {
+  for (const line of fs.readFileSync(envFile, "utf8").split(/\r?\n/)) {
+    const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
+    if (m && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^["']|["']$/g, "");
+  }
+}
+
+const app = express();
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+app.disable("x-powered-by");
+app.set("trust proxy", 1);
+
+// Security headers (no extra dependency).
+app.use((req, res, next) => {
+  res.set({
+    "Content-Security-Policy": "default-src 'self'; img-src 'self' data: blob:; style-src 'self'; script-src 'self'; connect-src 'self'; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+    "Permissions-Policy": "camera=(), geolocation=(), microphone=(self)",
+    "X-Frame-Options": "DENY"
+  });
+  next();
+});
+
+app.use(express.json({ limit: "6mb" }));
+app.use(express.static(path.join(__dirname, "public"), { maxAge: "1h", extensions: ["html"] }));
+
+app.get("/healthz", (req, res) => res.json({ ok: true, gemini: Boolean(process.env.GEMINI_API_KEY) }));
+
+const limiter = createRateLimiter({ windowMs: 60_000, max: 20 });
+
+// Instant answer from the offline red-flag engine (< 5 ms), shown while Gemini thinks.
+app.post("/api/quick", (req, res) => {
+  const parsed = validateRequest(req.body);
+  if (!parsed.ok) return res.status(400).json({ error: parsed.error });
+  res.json({ ...offlineAnswer(parsed.value.text), source: "offline", model: null });
+});
+
+app.post("/api/analyze", async (req, res) => {
+  if (!limiter(req.ip)) return res.status(429).json({ error: "Too many checks. Please wait a minute and try again." });
+  const parsed = validateRequest(req.body);
+  if (!parsed.ok) return res.status(400).json({ error: parsed.error });
+  try {
+    const result = await analyze(parsed.value);
+    res.json(result);
+  } catch (err) {
+    console.error(JSON.stringify({ severity: "ERROR", event: "analyze_failed", msg: String(err?.message || err).slice(0, 200) }));
+    res.status(500).json({ error: "Something went wrong. If you feel unsafe, hang up and call 1930." });
+  }
+});
+
+// Malformed JSON or oversized body.
+app.use((err, req, res, next) => {
+  const status = err.type === "entity.too.large" ? 413 : 400;
+  res.status(status).json({ error: status === 413 ? "That file is too big. Please use a smaller screenshot." : "Could not read that request." });
+});
+
+const port = Number(process.env.PORT) || 8080;
+if (process.env.NODE_ENV !== "test") {
+  app.listen(port, () => console.log(`SecondEar listening on :${port} (gemini=${Boolean(process.env.GEMINI_API_KEY)})`));
+}
+export default app;
