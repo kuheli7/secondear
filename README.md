@@ -32,7 +32,7 @@ Scams in India no longer look like scams. A "CBI officer" on video call says you
 
 ```
 Browser (HTML/CSS/JS, no build)
-  ├─ Web Speech API: live call transcript (en-IN), stays on device
+  ├─ Web Speech API: live call transcript (en-IN) by the browser speech service, no audio reaches our server
   ├─ POST /api/quick   → offline red-flag engine (instant)
   └─ POST /api/analyze → Express on Cloud Run
                            ├─ validate input (size, type, base64)
@@ -58,15 +58,15 @@ Browser (HTML/CSS/JS, no build)
 - Strict Content-Security-Policy (no inline scripts), `X-Frame-Options: DENY`, `nosniff`, and no referrer.
 - Input limits: 6,000 characters of text, PNG/JPG/WEBP images up to 4 MB, base64 checked.
 - Per-IP rate limit (20 checks per minute).
-- `store: false` on every Gemini call. SecondEar saves no messages or recordings. The trusted contact stays in the browser's localStorage only.
+- `store: false` on every Gemini call. SecondEar saves no messages or recordings. Live listening uses the browser's built-in speech service; no audio is sent to the SecondEar server. The trusted contact stays in the browser's localStorage only.
 
 ## Run it locally
 
 ```bash
 npm install
-echo GEMINI_API_KEY=your_key > .env
+cp .env.example .env   # then add your Gemini key
 npm start            # http://localhost:8080
-npm test             # 13 unit tests (node:test)
+npm test             # 15 unit tests (node:test)
 ```
 
 Without a key, the app still runs using the offline engine.
@@ -92,4 +92,4 @@ test/              Unit tests
 
 ## Tests
 
-`npm test` runs 13 tests that cover scam detection (digital arrest, OTP, jobs, a safe message), model output normalisation, the safety floor, input validation, the rate limiter, the Gemini success path, the offline fallback, and prompt-injection wrapping.
+`npm test` runs 15 tests that cover scam detection (digital arrest, OTP requests vs genuine bank OTP SMS, jobs, a safe message), model output normalisation, the safety floor, input validation, the rate limiter, the Gemini success path, the offline fallback, and prompt-injection wrapping.

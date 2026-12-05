@@ -79,6 +79,8 @@ function render(a, { thinking, silent }) {
     ? "Instant check · Gemini is looking deeper…"
     : a.source === "gemini" ? "Checked by Gemini AI" : "Offline safety check";
 
+  // A normal message does not need "what they will ask next" or "hang up" advice.
+  document.querySelector(".grid").hidden = a.verdict === "LOOKS_SAFE";
   $("next-move").textContent = a.next_move;
   $("say-this").textContent = a.say_this;
 
@@ -121,6 +123,9 @@ function speak(a) {
   if (voice) u.voice = voice;
   u.lang = "en-IN";
   u.rate = 0.92;
+  // While SecondEar talks, live listening ignores the mic so it does not transcribe itself.
+  u.onstart = () => { state.speaking = true; };
+  u.onend = u.onerror = () => { setTimeout(() => { state.speaking = false; }, 400); };
   speechSynthesis.speak(u);
 }
 
@@ -163,6 +168,7 @@ function startListening() {
   lastCheckedLen = heard.length;
 
   recognizer.onresult = ev => {
+    if (state.speaking) return;
     let interim = "";
     for (let i = ev.resultIndex; i < ev.results.length; i++) {
       const r = ev.results[i];
