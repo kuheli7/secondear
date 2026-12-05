@@ -50,6 +50,13 @@ test("the stage never goes behind the instant check", () => {
   assert.equal(out.scam_key, "DIGITAL_ARREST");
 });
 
+test("a bank OTP SMS that looked safe offline does not light the stage bar", () => {
+  const scan = scanText("OTP 482913 for your HDFC txn of Rs 2,500. Valid 10 min. Do not share with anyone.");
+  assert.equal(scan.verdict, "LOOKS_SAFE");
+  const out = withStage({ ...base, verdict: "CAREFUL", stage: null, scam_key: "KYC_BANK" }, scan);
+  assert.equal(out.stage, null);
+});
+
 test("analyze returns stage and scam_key from Gemini, and none for a safe verdict", async () => {
   const r = await analyze({ text: "Transfer your savings to an RBI verification account" }, { client: fakeClient({ ...base, stage: "PAYMENT", scam_key: "DIGITAL_ARREST" }) });
   assert.equal(r.source, "gemini");

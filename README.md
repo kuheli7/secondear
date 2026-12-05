@@ -33,7 +33,7 @@ Scams in India no longer look like scams. A "CBI officer" on video call says you
 | Scams listed in the brief | Digital arrest, fake police/CBI, KYC/bank, courier, job/investment, cloned voice of a relative, pressure and urgency, plus SIM-block, call-forwarding codes and UPI collect requests |
 | Users who are **not tech-savvy, scared and rushed** | Large Atkinson Hyperlegible type, traffic-signal verdict, read aloud, little text, no sign-up |
 | **Build in English** | All UI, prompts, code and docs are in English. Common Hinglish speakerphone phrases are still detected |
-| Security and testing | Server-side key, prompt-injection fencing, safety floor, input limits, rate limit, 47 automated tests in CI |
+| Security and testing | Server-side key, prompt-injection fencing, safety floor, input limits, rate limit, 48 automated tests in CI |
 
 ## Prompting and AI design strategy
 
@@ -90,7 +90,7 @@ Browser (HTML/CSS/JS, no build)
 npm install
 cp .env.example .env   # then add your Gemini key
 npm start              # http://localhost:8080
-npm test               # 47 tests (node:test)
+npm test               # 48 tests (node:test)
 ```
 
 Without a key, the app still runs using the offline engine.
@@ -125,8 +125,8 @@ test/server.test.js      HTTP routes, security headers, 400/413 errors, rate lim
 
 ## Tests
 
-`npm test` runs 47 tests with Node's built-in test runner, and GitHub Actions runs them on every push:
+`npm test` runs 48 tests with Node's built-in test runner, and GitHub Actions runs them on every push:
 
 - **Detection (16):** digital arrest, OTP requests vs a genuine bank OTP SMS, jobs, a safe family message, output normalising, the safety floor, input validation, the rate limiter, the Gemini success path, the offline fallback and prompt-injection wrapping.
 - **Hardening (10):** a tricked model's advice is fully replaced, family news stays safe, an OTP request after a "do not share" line, new Indian scam scripts, bank awareness SMS, `<content>` fencing, and hedged requests.
-- **Stages (7)**, **family circle (7)** and **HTTP server (7):** health, security headers, instant verdict with stage, 400 and 413 errors, and the rate limit.
+- **Stages (8)**, **family circle (7)** and **HTTP server (7):** health, security headers, instant verdict with stage, 400 and 413 errors, and the rate limit.
