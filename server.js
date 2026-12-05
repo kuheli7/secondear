@@ -4,7 +4,7 @@ import path from "node:path";
 import fs from "node:fs";
 import { analyze } from "./lib/analyze.js";
 import { offlineAnswer } from "./lib/rules.js";
-import { validateRequest, createRateLimiter } from "./lib/validate.js";
+import { validateRequest, createRateLimiter, deviceIdFrom } from "./lib/validate.js";
 import { createWhatsAppHandlers } from "./lib/whatsapp.js";
 
 // Load .env for local runs (Cloud Run injects env vars directly).
@@ -12,7 +12,7 @@ const envFile = path.join(path.dirname(fileURLToPath(import.meta.url)), ".env");
 if (fs.existsSync(envFile)) {
   for (const line of fs.readFileSync(envFile, "utf8").split(/\r?\n/)) {
     const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
-    if (m && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^["']|["']$/g, "");
+    if (m && !(m[1] in process.env)) process.env[m[1]] = m[2].replace(/^["']|["']$/g, "");
   }
 }
 
@@ -53,7 +53,9 @@ app.use(express.static(path.join(__dirname, "public"), {
 
 app.get("/api/health", (req, res) => res.json({ ok: true, gemini: Boolean(process.env.GEMINI_API_KEY), whatsapp: whatsapp.enabled }));
 
-const limiter = createRateLimiter({ windowMs: 60_000, max: 60 });
+const legacyIpLimiter = createRateLimiter({ windowMs: 60_000, max: 60 });
+const deviceIpLimiter = createRateLimiter({ windowMs: 60_000, max: 300 });
+const deviceLimiter = createRateLimiter({ windowMs: 60_000, max: 20 });
 
 // Instant answer from the offline red-flag engine (< 5 ms), shown while Gemini thinks.
 app.post("/api/quick", (req, res) => {
@@ -63,7 +65,11 @@ app.post("/api/quick", (req, res) => {
 });
 
 app.post("/api/analyze", async (req, res) => {
-  if (!limiter(req.ip)) return res.status(429).json({ error: "Too many checks. Please wait a minute and try again." });
+  const deviceId = deviceIdFrom(req);
+  const allowed = deviceId === null
+    ? legacyIpLimiter(req.ip)
+    : deviceIpLimiter(req.ip) && deviceLimiter("d:" + deviceId);
+  if (!allowed) return res.status(429).json({ error: "Too many checks. Please wait a minute and try again." });
   const parsed = validateRequest(req.body);
   if (!parsed.ok) return res.status(400).json({ error: parsed.error });
   try {

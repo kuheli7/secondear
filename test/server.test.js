@@ -1,6 +1,8 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import app from "../server.js";
+import { deviceIdFrom } from "../lib/validate.js";
 
 let server;
 let base;
@@ -11,10 +13,15 @@ before(async () => {
 });
 after(() => server.close());
 
-const post = (path, body, raw = false) => fetch(base + path, {
+const post = (path, body, raw = false, headers = {}) => fetch(base + path, {
   method: "POST",
-  headers: { "Content-Type": "application/json" },
+  headers: { "Content-Type": "application/json", ...headers },
   body: raw ? body : JSON.stringify(body)
+});
+
+const postWithDevice = (deviceId, ip) => post("/api/analyze", {}, false, {
+  "X-Device-Id": deviceId,
+  "X-Forwarded-For": ip
 });
 
 test("GET /api/health answers with ok", async () => {
@@ -61,4 +68,43 @@ test("/api/analyze is rate limited per IP", async () => {
   let last = 0;
   for (let i = 0; i < 61; i++) last = (await post("/api/analyze", {})).status;
   assert.equal(last, 429);
+});
+
+test("deviceIdFrom accepts a UUID and rejects missing or invalid IDs", () => {
+  const id = randomUUID();
+  assert.equal(deviceIdFrom({ headers: { "x-device-id": id } }), id);
+  assert.equal(deviceIdFrom({ headers: {} }), null);
+  for (const invalid of ["short", "a".repeat(65), "bad id!", "invalid-device-id!"]) {
+    assert.equal(deviceIdFrom({ headers: { "x-device-id": invalid } }), null);
+  }
+});
+
+test("/api/analyze rejects the 21st request from one device", async () => {
+  const id = randomUUID();
+  for (let i = 0; i < 20; i++) {
+    assert.equal((await postWithDevice(id, "192.0.2.1")).status, 400);
+  }
+  const response = await postWithDevice(id, "192.0.2.1");
+  assert.equal(response.status, 429);
+  assert.deepEqual(await response.json(), { error: "Too many checks. Please wait a minute and try again." });
+});
+
+test("/api/analyze allows two devices on one IP to make 20 requests each", async () => {
+  const firstId = randomUUID();
+  const secondId = randomUUID();
+  for (let i = 0; i < 20; i++) {
+    assert.equal((await postWithDevice(firstId, "192.0.2.2")).status, 400);
+    assert.equal((await postWithDevice(secondId, "192.0.2.2")).status, 400);
+  }
+});
+
+test("/api/analyze enforces the IP ceiling before counting requests per device", async () => {
+  for (let i = 0; i < 300; i++) {
+    assert.equal((await postWithDevice(randomUUID(), "192.0.2.3")).status, 400);
+  }
+  const id = randomUUID();
+  assert.equal((await postWithDevice(id, "192.0.2.3")).status, 429);
+  for (let i = 0; i < 20; i++) {
+    assert.equal((await postWithDevice(id, "192.0.2.4")).status, 400);
+  }
 });
