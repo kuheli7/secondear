@@ -199,3 +199,6 @@ test/features.test.js    Short-link SSRF guards, audio/lang validation, audio fl
 - **Hardening (11):** a tricked model's advice is fully replaced, family news stays safe, an OTP request after a "do not share" line, new Indian scam scripts, bank awareness SMS, `<content>` fencing, hedged requests and offline screenshot fallback.
 - **New capabilities (11):** a Gemini-written Yes/No question cannot lower flagged content to safe, SSRF-safe short-link expansion (`isPrivateIp`, DNS/redirect guards), audio MIME/base64/size/combined-cap & `lang` validation, Gemini audio `extracted_text` safety floor & `AbortController` signal wiring, expanded-link scanning, `CAREFUL` clarifiers, complete `en`/`hi`/`bn`/`ta`/`kn`/`te` translations, and `1930` incident report summary formatting.
 - **Look-alike links (4)**, **indirect & hidden OTP/blackmail checks (8)**, **stages (8)**, **3-question check (4)**, **family circle (8)** and **HTTP server (7):** health, security headers, instant verdict with stage, 400 and 413 errors, and the rate limit.
+
+`npm run test:e2e` runs the Playwright browser tests using offline rules and a 390 × 844 phone viewport.
+CI runs them before every deploy. A live smoke check confirms Gemini answers after each deploy.
