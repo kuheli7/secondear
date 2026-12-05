@@ -155,6 +155,7 @@ In the Meta dashboard, set the WhatsApp webhook URL to `https://<service>/api/wh
 enter the matching verify token, and subscribe to the `messages` webhook field.
 Set the values directly on Cloud Run with `gcloud run services update secondear --region asia-south1 --update-env-vars ...`.
 Keep live values out of committed files.
+For WhatsApp, the language choice is kept in memory only.
 
 ## Project layout
 
