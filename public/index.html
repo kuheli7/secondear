@@ -15,13 +15,13 @@
     <meta property="og:image:height" content="630">
     <meta property="og:image:alt" content="SecondEar: Is this a scam? beside an illustration of a grandmother on a phone call.">
     <meta name="twitter:card" content="summary_large_image">
-    <link rel="icon" href="/favicon.svg?v=22" type="image/svg+xml">
+    <link rel="icon" href="/favicon.svg?v=25" type="image/svg+xml">
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel="apple-touch-icon" href="/icon-192.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&amp;family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&amp;display=swap">
-    <link rel="stylesheet" href="/styles.css?v=22">
+    <link rel="stylesheet" href="/styles.css?v=25">
   </head>
   <body>
     <a class="skip" href="#msg">Skip to the message box</a>
@@ -33,10 +33,20 @@
             <svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true"><path d="M16 2.5 27.5 6.4V15c0 7.4-4.9 12.6-11.5 14.5C9.4 27.6 4.5 22.4 4.5 15V6.4Z" fill="#e3e9f0" stroke="#44618a" stroke-width="2" stroke-linejoin="round"/><path d="M10 14v4M13 11.5v9M16 9.5v13M19 11.5v9M22 14v4" stroke="#44618a" stroke-width="2" stroke-linecap="round"/></svg>
             SecondEar
           </a>
-          <a class="nav-call" href="tel:1930" aria-label="Call 1930, the national cyber crime helpline">
-            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.1.37 2.3.57 3.6.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1l-2.2 2.2Z" fill="currentColor"/></svg>
-            Call 1930
-          </a>
+          <div class="nav-right">
+            <div class="lang-switch" role="group" aria-label="Language">
+              <button type="button" class="lang-btn" data-lang="en" aria-pressed="true">EN</button>
+              <button type="button" class="lang-btn" data-lang="hi" aria-pressed="false">हिन्दी</button>
+              <button type="button" class="lang-btn" data-lang="bn" aria-pressed="false">বাংলা</button>
+              <button type="button" class="lang-btn" data-lang="ta" aria-pressed="false">தமிழ்</button>
+              <button type="button" class="lang-btn" data-lang="kn" aria-pressed="false">ಕನ್ನಡ</button>
+              <button type="button" class="lang-btn" data-lang="te" aria-pressed="false">తెలుగు</button>
+            </div>
+            <a class="nav-call" href="tel:1930" aria-label="Call 1930, the national cyber crime helpline">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.1.37 2.3.57 3.6.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1l-2.2 2.2Z" fill="currentColor"/></svg>
+              <span data-i18n="call_1930">Call 1930</span>
+            </a>
+          </div>
         </header>
       </div>
     </div>
@@ -55,35 +65,51 @@
         </div>
         <div class="wrap">
           <section class="hero-text">
-            <h1 class="display">Is this a scam?</h1>
-            <p class="lead">Put the call on speaker or paste the message. SecondEar tells you what to do, in plain words.</p>
+            <h1 class="display" data-i18n="hero_title">Is this a scam?</h1>
+            <p class="lead" data-i18n="hero_lead">Put the call on speaker or paste the message. SecondEar tells you what to do, in plain words.</p>
             <div class="hero-ctas">
               <button type="button" class="cta" id="listen-btn" aria-pressed="false"><span class="dot"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 1 0-7 0v6A3.5 3.5 0 0 0 12 15Zm6-3.5a6 6 0 0 1-12 0H4a8 8 0 0 0 7 7.9V22h2v-2.6a8 8 0 0 0 7-7.9h-2Z" fill="#fff"/></svg></span><span id="listen-label">Listen to the call</span></button>
-              <button type="button" class="cta-2" id="to-paste">Paste a message</button>
+              <button type="button" class="cta-2" id="to-paste" data-i18n="paste_btn">Paste a message</button>
             </div>
-            <p class="hero-note">Free to use. Nothing you check is saved.</p>
+            <p class="hero-note" data-i18n="hero_note">Free to use. Nothing you check is saved.</p>
           </section>
         </div>
       </div>
       <div class="wrap home">
         <div class="paste-wrap">
           <div class="paste">
-            <label for="msg">Or paste a message</label>
-            <textarea id="msg" rows="3" maxlength="6000" placeholder="Paste the SMS, WhatsApp message or email here"></textarea>
+            <label for="msg" data-i18n="paste_label">Or paste a message</label>
+            <textarea id="msg" rows="3" maxlength="6000" placeholder="Paste the SMS, WhatsApp message or email here" data-i18n-placeholder="paste_placeholder"></textarea>
             <div id="shot-preview" class="shot" hidden>
               <img id="shot-img" alt="Your screenshot">
               <button type="button" id="shot-remove" class="text-btn">Remove photo</button>
             </div>
+            <div id="audio-preview" class="shot" hidden>
+              <span id="audio-name" class="audio-name"></span>
+              <button type="button" id="audio-remove" class="text-btn">Remove audio</button>
+            </div>
             <p id="live" class="live-status" hidden aria-live="polite"><span class="dot" aria-hidden="true"></span><span id="live-status">Listening. Keep the call on speaker.</span></p>
             <div class="paste-tools">
-              <button type="button" class="btn-quiet" id="shot-btn"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Zm1 2v8.6l4-4 3.5 3.5 2-2L19 17.6V7H5Zm11 3.2a1.7 1.7 0 1 1 0-3.4 1.7 1.7 0 0 1 0 3.4Z" fill="currentColor"/></svg>Add photo</button>
+              <button type="button" class="btn-quiet" id="shot-btn"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Zm1 2v8.6l4-4 3.5 3.5 2-2L19 17.6V7H5Zm11 3.2a1.7 1.7 0 1 1 0-3.4 1.7 1.7 0 0 1 0 3.4Z" fill="currentColor"/></svg><span data-i18n="add_photo">Add photo</span></button>
               <input type="file" id="shot-input" accept="image/png,image/jpeg,image/webp" hidden>
-              <button type="button" class="btn-ink" id="check-btn">Check</button>
+              <button type="button" class="btn-quiet" id="audio-btn"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 17V5l10-2v12M9 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Zm10-2a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="add_audio">Add audio</span></button>
+              <input type="file" id="audio-input" accept="audio/*,.mp3,.wav,.ogg,.m4a,.aac,.webm" hidden>
+              <button type="button" class="btn-ink" id="check-btn" data-i18n="check_btn">Check</button>
             </div>
             <p id="error" class="error" role="alert" hidden></p>
+            <div class="share-tip" id="share-tip">
+              <div class="share-tip-copy">
+                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M18 16.1a2.9 2.9 0 0 0-1.96.77l-7.13-4.15a3.3 3.3 0 0 0 0-1.44l7.05-4.11a3 3 0 1 0-.96-2.17c0 .24.04.47.09.7L8.04 9.81a3 3 0 1 0 0 4.38l7.12 4.16a2.8 2.8 0 0 0-.08.65A2.9 2.9 0 1 0 18 16.1Z" fill="currentColor"/></svg>
+                <div>
+                  <b data-i18n="share_tip_title">On Android? Share straight from WhatsApp or SMS</b>
+                  <span data-i18n="share_tip_body">Install once, then tap Share → SecondEar on any chat—no typing needed.</span>
+                </div>
+              </div>
+              <button type="button" id="install-btn" class="btn-quiet share-install" data-i18n="install_app" hidden>Install app</button>
+            </div>
           </div>
           <div class="side">
-            <h2 id="try-label">Try an example</h2>
+            <h2 id="try-label" data-i18n="try_label">Try an example</h2>
             <div class="examples" role="group" aria-labelledby="try-label">
               <button type="button" class="ex" data-sample="arrest">Police call</button>
               <button type="button" class="ex" data-sample="kyc">Bank SMS</button>
@@ -94,7 +120,7 @@
             <button type="button" class="demo" id="demo-btn" aria-pressed="false"><i><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5L8 5.5Z" fill="currentColor"/></svg></i><span id="demo-label">Watch it catch a fake police call</span></button>
             <!-- For someone with nothing to paste: three plain questions -->
             <div class="guided">
-              <button type="button" class="guided-open" id="guided-btn" aria-expanded="false" aria-controls="guided-form">Not sure? Answer 3 questions<svg class="chev" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              <button type="button" class="guided-open" id="guided-btn" aria-expanded="false" aria-controls="guided-form"><span data-i18n="guided_btn">Not sure? Answer 3 questions</span><svg class="chev" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
               <form id="guided-form" class="guided-form" hidden novalidate>
                 <p class="guided-intro">Think about the call or message, then answer.</p>
                 <fieldset>
@@ -153,28 +179,38 @@
             </div>
           </div>
 
+          <div id="clarifier" class="clarifier" hidden>
+            <p class="q-label" data-i18n="clarifier_label">Quick check</p>
+            <p id="clarifier-q" class="clarifier-q"></p>
+            <div class="clarifier-btns">
+              <button type="button" id="clarifier-yes" class="btn-quiet" data-i18n="clarifier_yes">Yes</button>
+              <button type="button" id="clarifier-no" class="btn-quiet" data-i18n="clarifier_no">No</button>
+            </div>
+            <p id="clarifier-note" class="clarifier-note" hidden></p>
+          </div>
+
           <div id="advice" class="quotes">
             <div class="q">
-              <h3 class="q-label">What they will ask next</h3>
+              <h3 class="q-label" data-i18n="next_ask_label">What they will ask next</h3>
               <blockquote id="next-move"></blockquote>
             </div>
             <div class="q say">
-              <h3 class="q-label">Say this, then hang up</h3>
+              <h3 class="q-label" data-i18n="say_hangup_label">Say this, then hang up</h3>
               <blockquote id="say-this"></blockquote>
-              <button type="button" class="hear" id="speak-btn"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4V9Zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4Zm-2.5-8.7v2.1a7 7 0 0 1 0 13.2v2.1a9 9 0 0 0 0-17.4Z" fill="currentColor"/></svg>Hear it</button>
+              <button type="button" class="hear" id="speak-btn"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4V9Zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4Zm-2.5-8.7v2.1a7 7 0 0 1 0 13.2v2.1a9 9 0 0 0 0-17.4Z" fill="currentColor"/></svg><span data-i18n="hear_btn">Hear it</span></button>
             </div>
           </div>
           <div class="actions">
             <a class="act primary" href="tel:1930">
-              <b><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.1.37 2.3.57 3.6.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1l-2.2 2.2Z" fill="currentColor"/></svg>Call 1930</b>
-              <span>National cyber fraud helpline</span>
+              <b><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.1.37 2.3.57 3.6.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1l-2.2 2.2Z" fill="currentColor"/></svg><span data-i18n="call_1930">Call 1930</span></b>
+              <span data-i18n="call_1930_sub">National cyber fraud helpline</span>
             </a>
             <a class="act secondary" id="first-call" href="#" hidden>
               <b><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm7.5 0a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM9 13c-3.9 0-7 2-7 4.5V20h14v-2.5C16 15 12.9 13 9 13Zm7.5 0c-.6 0-1.2.1-1.7.2 1.4.9 2.2 2.1 2.2 3.8V20h5v-2.3c0-2.6-2.5-4.7-5.5-4.7Z" fill="currentColor"/></svg><strong id="first-label"></strong></b>
               <span>Your trusted person</span>
             </a>
             <button type="button" class="act secondary" id="family-btn">
-              <b><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm7.5 0a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM9 13c-3.9 0-7 2-7 4.5V20h14v-2.5C16 15 12.9 13 9 13Zm7.5 0c-.6 0-1.2.1-1.7.2 1.4.9 2.2 2.1 2.2 3.8V20h5v-2.3c0-2.6-2.5-4.7-5.5-4.7Z" fill="currentColor"/></svg><strong id="family-label">Add family</strong></b>
+              <b><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm7.5 0a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM9 13c-3.9 0-7 2-7 4.5V20h14v-2.5C16 15 12.9 13 9 13Zm7.5 0c-.6 0-1.2.1-1.7.2 1.4.9 2.2 2.1 2.2 3.8V20h5v-2.3c0-2.6-2.5-4.7-5.5-4.7Z" fill="currentColor"/></svg><strong id="family-label" data-i18n="add_family">Add family</strong></b>
               <span>Set up your trusted contacts</span>
             </button>
           </div>
@@ -216,8 +252,9 @@
               <li><a href="https://sancharsaathi.gov.in/sfc/" target="_blank" rel="noopener noreferrer"><b>Chakshu, Sanchar Saathi</b><span>Report the fraud call or SMS number</span></a></li>
               <li><a href="tel:1930"><b>1930</b><span>Cyber fraud helpline, open all day</span></a></li>
             </ul>
+            <button type="button" id="copy-report-btn" class="btn-quiet copy-report" data-i18n="copy_report" hidden>Copy 1930 report summary</button>
           </section>
-          <button type="button" class="text-btn" id="back-to-check">Back to the message box</button>
+          <button type="button" class="text-btn" id="back-to-check" data-i18n="back_to_box">Back to the message box</button>
         </div>
       </section>
 
@@ -346,9 +383,9 @@
           <div class="sec-head"><h2 id="faq-title">Questions people ask</h2></div>
           <div class="folds">
             <details class="fold"><summary>Is SecondEar free?<svg class="chev" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><p class="fold-p">Yes. There's no sign-up and no payment.</p></details>
-            <details class="fold"><summary>Does it record my calls?<svg class="chev" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><p class="fold-p">No. It listens only while this page is open and you have tapped Listen, and nothing is saved.</p></details>
-            <details class="fold"><summary>Which languages does it understand?<svg class="chev" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><p class="fold-p">English today, including Indian English. Hindi and Kannada are next.</p></details>
-            <details class="fold"><summary>What if my internet is slow?<svg class="chev" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><p class="fold-p">The quick check can answer while Gemini is still reading. You need a connection to send a check.</p></details>
+            <details class="fold"><summary>Does it record my calls?<svg class="chev" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><p class="fold-p">No. It listens only while this page is open and you have tapped Listen, and nothing is saved. On a single phone where the browser cannot capture an active call, put the call on speaker near a second phone, attach a recording with Add audio, or install the app and Share straight from WhatsApp or SMS.</p></details>
+            <details class="fold"><summary>Which languages does it understand?<svg class="chev" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><p class="fold-p">English, Hindi (हिन्दी), Bengali (বাংলা), Tamil (தமிழ்), Kannada (ಕನ್ನಡ) and Telugu (తెలుగు)—plus Indian English accents and common Hinglish scam phrases. Tap the language selector at the top to switch.</p></details>
+            <details class="fold"><summary>What if my internet is slow?<svg class="chev" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><p class="fold-p">The quick check and 3-question check work right in your browser even when offline, and Gemini refines text, photos and audio when connected.</p></details>
             <details class="fold"><summary>Can it be wrong?<svg class="chev" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><p class="fold-p">It can. It never says Looks OK when someone asks for an OTP, a screen-sharing app or a "safe account". If you're unsure, call 1930 or someone you trust before you pay.</p></details>
           </div>
         </section>
@@ -384,6 +421,6 @@
       </form>
     </dialog>
 
-    <script src="/app.js?v=22" type="module"></script>
+    <script src="/app.js?v=25" type="module"></script>
   </body>
 </html>

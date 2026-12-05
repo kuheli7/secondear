@@ -7,7 +7,7 @@ Stage chosen: **The Hook**, the moment a scammer builds panic and trust and push
 
 **Live app:** https://secondear-1097141934092.asia-south1.run.app
 
-<p><img src="docs/screenshot.png" width="720" alt="SecondEar home page: Is this a scam? beside an illustration of a grandmother on a call, with Listen to the call, Paste a message, the message box and example buttons"></p>
+<p><img src="docs/screenshot.png" width="720" alt="SecondEar home page: Is this a scam? with 6-language toggle (EN, Hindi, Bengali, Tamil, Kannada, Telugu), Listen to the call, Paste a message, and Call 1930"></p>
 
 ## Chosen vertical
 
@@ -21,17 +21,19 @@ Scams in India no longer look like scams. A "CBI officer" on video call says you
 
 **Try the demo first:** tap **Watch it catch a fake police call** on the live app. A scripted fake "CBI" call streams in line by line, the stage bar moves forward, and the verdict climbs to STOP while the call is still going. No microphone needed.
 
-1. **Paste, screenshot or listen.** Paste the SMS or WhatsApp message, upload a screenshot (large phone screenshots are shrunk in the browser), or tap **Listen to the call** with the call on speaker.
-2. **Instant verdict.** A plain answer — **End the call.** (live call), **Do not reply.** (message), **Be careful.** or **Looks OK.** — with a **High risk**, **Use caution** or **Low risk** badge appears in under a second from an offline red-flag engine, then Gemini refines it.
+<p><img src="docs/demo.gif" width="720" alt="Live screen recording of SecondEar catching a scripted fake CBI police call: transcript streaming, stage bar advancing from Contact to Fear, Cut off, and Payment, and verdict flipping to End the call."></p>
+
+1. **Paste, screenshot, audio or listen.** Paste the SMS or WhatsApp message, upload a screenshot (large phone screenshots are shrunk in the browser), attach a call recording or forwarded voice note (MP3, WAV, OGG, M4A, AAC or WEBM up to 4 MB), or tap **Listen to the call** with the call on speaker. Short links (`bit.ly`, `tinyurl.com`, `t.co`, etc.) are expanded safely on the server before inspection.
+2. **Instant verdict + quick clarifier.** A plain answer — **End the call.** (live call), **Do not reply.** (message), **Be careful.** or **Looks OK.** — with a **High risk**, **Use caution** or **Low risk** badge appears in under a second from the shared offline red-flag engine, then Gemini refines it. On ambiguous **Be careful.** results, a 1-tap Yes/No quick check turns uncertainty into a clear next step, and a cached Service Worker keeps text checking working offline.
 3. **What they will ask next.** Scam calls follow scripts. SecondEar predicts the scammer's next demand (for example "move your savings to a safe RBI account") so the victim is ready before the pressure comes.
 4. **Scam stage bar.** Every hook follows the same path: **Contact → Fear → Cut off → Payment**. The bar fills across to how far the scammer has got and highlights what **is next** (for example *Payment is next*), moving forward live during a call or the demo.
 5. **Say this, then hang up.** The exact words to end the conversation safely.
 6. **Why this verdict**, with the scammer's own words highlighted, a **01 / 02 / 03** action strip and **What to do next** steps (opened automatically on high risk), **Already paid or shared a code?** golden-hour steps (1930, block your bank account, keep the transaction ID), and **Back to the message box**.
 7. **Trusted family circle.** Save up to 8 family numbers in order (3 recommended) from the result or the home page's **Add your family** card. On high risk: "Call Riya", then "No answer? Call Aman" for each next person, a "Text all family now" SMS from your own phone (also on caution), a WhatsApp alert, and a family code word reminder for cloned-voice scams. **Call 1930** (National cyber fraud helpline) is always one tap away, and sticks to the bottom on phones.
-8. **Hear it** read aloud in an Indian English voice (including on **Looks OK.** verdicts).
+8. **Vernacular UI & voice (`en`, `hi`, `bn`, `ta`, `kn`, `te`).** Switch between **English (`EN`)**, **Hindi (`हिन्दी`)**, **Bengali (`বাংলা`)**, **Tamil (`தமிழ்`)**, **Kannada (`ಕನ್ನಡ`)**, and **Telugu (`తెలుగు`)** from the top bar. Both live speech recognition (`en-IN` / `hi-IN` / `bn-IN` / `ta-IN` / `kn-IN` / `te-IN`), **Hear it** read-aloud, and Gemini's explanations adapt automatically, with your choice stored on-device.
 9. **A scam guide on the home page.** **How SecondEar helps** (01–03), eight **Scams it catches** cards (each with *They say*, *The truth* and a **Try this example** button), first-hour steps if money was already sent, **Private by design.** facts and a **Questions people ask** FAQ.
-10. **Report it in one tap.** The result links to **cybercrime.gov.in**, **Chakshu on Sanchar Saathi** (to report the fraud number) and **1930**.
-11. **Installs like an app.** Add it to the home screen, then share a suspicious WhatsApp or SMS message straight into SecondEar to check it. Long-press the icon for a **Call 1930** shortcut.
+10. **Report it in one tap.** The result links to **cybercrime.gov.in**, **Chakshu on Sanchar Saathi** (to report the fraud number) and **1930**, plus **Copy 1930 report summary** to copy a pre-filled incident summary (verdict, flagged quotes, links/numbers and excerpt).
+11. **Android PWA Share Target + offline shell.** A prominent card inside the main input box highlights one-tap **Share → SecondEar** directly from WhatsApp or SMS (plus an automatic **Install app** button when `beforeinstallprompt` fires), bridging single-phone call audio limits where mobile browsers cannot capture in-call audio directly. Cached Service Worker assets (`/sw.js`) also run offline text checks, and long-pressing the home-screen icon reveals a **Call 1930** shortcut.
 12. **Not sure? Answer 3 questions.** With nothing to paste, the person answers three Yes / No / Not sure questions (Are they scaring or rushing you? Keeping it secret? Asking for money, a code or an app?) and gets the same result screen. A money or code request is always STOP, and three answers are never enough to say "safe".
 
 ## Challenge alignment
@@ -39,22 +41,22 @@ Scams in India no longer look like scams. A "CBI officer" on video call says you
 | Challenge requirement | How SecondEar meets it |
 |---|---|
 | Pick one stage: **the Hook** | Works *during* the call or chat: live listening, instant verdict, and a stage bar for Contact → Fear → Cut off → Payment |
-| Spot it and stop it **before money or data is lost** | Predicts the next demand, gives exit words, and puts 1930 and family one tap away. An OTP or "safe account" request is never shown as safe |
+| Spot it and stop it **before money or data is lost** | Predicts the next demand, gives exit words, clarifies ambiguous **CAREFUL** alerts, and puts 1930 and family one tap away. An OTP or "safe account" request is never shown as safe |
 | Scams listed in the brief | Digital arrest, fake police/CBI, KYC/bank, courier, job/investment, cloned voice of a relative, pressure and urgency, plus SIM-block, call-forwarding codes, UPI collect requests, video-call blackmail and look-alike bank links |
-| Users who are **not tech-savvy, scared and rushed** | Large Source Serif 4 and Atkinson Hyperlegible type, plain verdicts (**End the call.** / **Do not reply.** / **Be careful.** / **Looks OK.**) with risk badges, **Hear it** read-aloud, sticky phone helpline bar, no sign-up |
-| **Build in English** | All UI, prompts, code and docs are in English. Common Hinglish speakerphone phrases are still detected |
-| Security and testing | Server-side key, prompt-injection fencing, safety floor, input limits, rate limit, 66 automated tests in CI |
+| Users who are **not tech-savvy, scared and rushed** | Large Source Serif 4 and Atkinson Hyperlegible type, plain verdicts (**End the call.** / **Do not reply.** / **Be careful.** / **Looks OK.**) with risk badges, **Hear it** read-aloud, prominent Android Share → SecondEar callout, sticky phone helpline bar, no sign-up |
+| **Build in English + Vernacular Reach** | Default UI, prompts, code and docs are in English, with a top-bar selector for **English (`EN`)**, **Hindi (`हिन्दी`)**, **Bengali (`বাংলা`)**, **Tamil (`தமிழ்`)**, **Kannada (`ಕನ್ನಡ`)**, and **Telugu (`తెలుగు`)**, plus Hinglish scam detection |
+| Security and testing | Server-side key, prompt-injection fencing, SSRF-safe link expansion, safety floor, input limits, rate limit, 77 automated tests in CI (`npm test`) and a 20-case golden eval (`npm run eval`) |
 
 ## Approach and logic (prompting and AI design)
 
 1. **Predict the script, not just the label.** The schema asks Gemini for `next_move` (the scammer's next likely demand) and `say_this` (calm words to end the call), so detection turns into escape instructions.
 2. **Track the hook stage.** Both the offline engine and Gemini return the furthest stage reached (`CONTACT`, `FEAR`, `ISOLATION`, `PAYMENT`). `higherStage()` merges them so the stage never goes backwards during a live call.
 3. **Catch cloned voices by behaviour, not audio.** Voice deepfake scoring is unreliable over a speakerphone. The prompt targets the cloned-voice script (sudden family trouble, new or broken phone, secrecy, urgent UPI) and the app shows the family code word reminder.
-4. **India-specific facts in the system instruction.** No digital arrest exists, agencies never ask for a "safe account", banks never ask for an OTP, and 1930 / cybercrime.gov.in for help. Calm, short, blame-free English.
-5. **Structured output only.** `RESPONSE_SCHEMA` fixes every field the UI shows, and `normalizeAnswer()` clamps or replaces anything malformed.
-6. **Untrusted content is fenced.** Scam text goes inside `<content>` tags as data only, and `fenceContent()` stops it from closing the tag early.
-7. **A deterministic safety floor.** If the offline engine finds strong evidence (an OTP request, AnyDesk, a call-forwarding code, a "safe account") but Gemini says it is safe, the verdict is raised and *all* of the model's advice is replaced with the offline playbook. Screenshots get the same floor: Gemini returns `extracted_text`, which the rule engine scans and which is removed before the answer reaches the browser.
-8. **Hedged requests for speed and cost.** The first model starts at once. A backup model starts only if the first fails or is slower than 4 seconds, so a normal check costs one call. If both fail, the offline engine answers.
+4. **India-specific facts in the system instruction.** No digital arrest exists, agencies never ask for a "safe account", banks never ask for an OTP, you never enter a UPI PIN or scan a QR to *receive* money, and 1930 / cybercrime.gov.in for help. Calm, short sentences in English or the user's selected regional language (`lang`: `hi`, `bn`, `ta`, `kn`, `te`).
+5. **Structured output only.** `RESPONSE_SCHEMA` fixes every field the UI shows (including optional `clarifier` follow-ups on `CAREFUL` verdicts), and `normalizeAnswer()` clamps or replaces anything malformed.
+6. **Untrusted content is fenced.** Scam text (and any resolved short-link destinations from `lib/urlcheck.js`) goes inside `<content>` tags as data only, and `fenceContent()` stops it from closing the tag early. Short links are resolved safely on the server with private-IP/DNS SSRF checks before hitting `scanText()` and Gemini.
+7. **A deterministic safety floor.** If the offline engine finds strong evidence (an OTP request, AnyDesk, a call-forwarding code, a "safe account") but Gemini says it is safe, the verdict is raised and *all* of the model's advice is replaced with the offline playbook. Screenshots and audio clips get the same floor: Gemini returns `extracted_text`, which the rule engine scans and which is removed before the answer reaches the browser.
+8. **Hedged requests with cancellation.** The first model starts at once with an `AbortController` signal. A backup model starts only if the first fails or is slower than 4 seconds; whichever finishes first aborts any slower in-flight call. If both fail, the offline engine answers.
 
 ### What failed, and how we fixed it
 
@@ -73,49 +75,55 @@ Scams in India no longer look like scams. A "CBI officer" on video call says you
 
 - Atkinson Hyperlegible for text (made by the Braille Institute for low-vision readers) and Source Serif 4 for the big headlines.
 - A calm, muted blue palette with AA contrast, a verdict badge in red, amber or green, and buttons at least 44px tall (plus a sticky **Call 1930** / trusted-family bar on phones).
+- Language selector (**EN | हिन्दी | বাংলা | தமிழ் | ಕನ್ನಡ | తెలుగు**) in the header, persisted in `localStorage` and used for UI labels, speech synthesis, live speech recognition and Gemini responses.
+- Prominent Android PWA share-target card (`Share → SecondEar` from WhatsApp or SMS, plus one-tap **Install app** prompt) to bypass single-phone in-call audio capture restrictions.
 - Gentle motion that switches off with `prefers-reduced-motion` (holding the animated live card steady on the high-risk alert). The hero illustration is AI-generated.
 - Plain words, no jargon, no blame.
 - Keyboard support, a skip link that keeps any visible result on screen, **Back to the message box** focus management, visible focus rings, `aria-live` results, and `aria-current="step"` on the stage bar.
-- Works on a phone. No sign-up and no install.
+- Works on a phone offline (via the Service Worker shell + shared browser rules) or online. No sign-up required.
 
 ## How it works
 
 ```
 Browser (HTML/CSS/JS, no build)
-  ├─ Web Speech API: live call transcript (en-IN) by the browser speech service, no audio reaches our server
-  ├─ POST /api/quick   → offline red-flag engine (instant)
+  ├─ Service Worker (public/sw.js): caches app shell + shares offline engine (`public/rules.js`)
+  ├─ Android Share Target (`manifest.webmanifest`): Share WhatsApp/SMS straight into SecondEar
+  ├─ Web Speech API: live call transcript (`en-IN`/`hi-IN`/`bn-IN`/`ta-IN`/`kn-IN`/`te-IN`)
+  ├─ POST /api/quick   → shared offline red-flag engine (instant)
   └─ POST /api/analyze → Express on Cloud Run
-                           ├─ validate input (size, type, base64)
+                           ├─ validate input (text, image, audio <= 4 MB, base64, lang)
                            ├─ rate limit per IP
-                           ├─ Gemini (Interactions API, structured JSON output),
-                           │   hedged: a backup model starts only if the first is slow or fails
-                           ├─ normalise + clamp the model output
-                           ├─ safety floor and stage merge with the offline engine
+                           ├─ expand short links safely (`lib/urlcheck.js`, SSRF-checked)
+                           ├─ Gemini (Interactions API, structured JSON, text + image + audio),
+                           │   hedged with `AbortController`: backup starts if slow (>4s) or failed
+                           ├─ normalise + clamp the model output (including `CAREFUL` clarifiers)
+                           ├─ safety floor (scans text, links & extracted media transcript) + stage merge
                            └─ offline fallback if Gemini is unavailable
 ```
 
 ## Assumptions
 
-- The person can type or paste a message, upload a screenshot, or hold a second phone or laptop near the speakerphone. Mobile browsers cannot hear a call on the same phone.
-- The interface is in English, as the challenge requires. Common Hinglish scam phrases are still detected.
-- Gemini can be slow or unavailable, so the offline rules always give an instant answer and act as a safety floor.
-- Family contacts and the code word stay on the device (localStorage). The server stores nothing, and Gemini calls use `store: false`.
+- The person can type or paste a message, attach a screenshot or voice note/audio clip, share directly from WhatsApp/SMS on Android, or hold a second phone/laptop near speakerphone. Mobile browsers cannot hear an active call on the same phone.
+- English is the default, with Hindi (`hi`), Bengali (`bn`), Tamil (`ta`), Kannada (`kn`) and Telugu (`te`) available from the top bar; common Hinglish scam phrases are also detected.
+- Gemini or mobile data can be slow or unavailable, so the shared offline rules + Service Worker always give an instant answer and act as a safety floor.
+- Family contacts, code word and language choice stay on the device (`localStorage`). The server stores nothing, and Gemini calls use `store: false`.
 - 1930 and cybercrime.gov.in are the official Indian channels for reporting cyber fraud.
 
 ## Google services used
 
-- **Gemini API** (`@google/genai`, Interactions API) with JSON schema structured output and image understanding for screenshots. Models: `gemini-3.1-flash-lite`, with `gemini-3.5-flash-lite` as the hedged backup.
+- **Gemini API** (`@google/genai`, Interactions API) with JSON schema structured output, screenshot image understanding and multimodal audio clip understanding. Models: `gemini-3.1-flash-lite`, with `gemini-3.5-flash-lite` as the hedged backup.
 - **Google Cloud Run** (asia-south1, Mumbai) for hosting, built from source with Cloud Build. Every push to `main` that passes the tests deploys automatically through GitHub Actions, with keyless Workload Identity Federation sign-in.
 - **Google Fonts** for Atkinson Hyperlegible and Source Serif 4.
 
 ## Security and privacy
 
 - The Gemini key stays on the server as an environment variable. It is never sent to the browser or committed (`.env` and `env.yaml` are git-ignored).
-- Prompt-injection defence: scam content is fenced in `<content>` tags, cannot close them early, and the model is told to treat it as data only.
+- Prompt-injection defence: scam content and resolved short-link destinations are fenced in `<content>` tags, cannot close them early, and the model is told to treat them as data only.
+- SSRF-safe short-link expander (`lib/urlcheck.js`): allows HTTP/HTTPS only, rejects `localhost`/`.internal` and private/loopback/link-local/metadata IPs before DNS and before every manual redirect hop (max 3 hops, 1.2s timeout).
 - A tricked model cannot downgrade a hard red flag, and its advice is replaced when the floor applies. Bank and police fraud-awareness messages are recognised, so they are not flagged as scams.
-- Strict Content-Security-Policy (no inline scripts), `X-Frame-Options: DENY`, `nosniff`, and no referrer.
-- Input limits: 6,000 characters of text, PNG/JPG/WEBP images up to 4 MB, base64 checked. Per-IP rate limit of 60 checks a minute, so shared venue Wi-Fi still works.
-- `store: false` on every Gemini call. SecondEar saves no messages or recordings. The trusted family list stays in the browser's localStorage only.
+- Strict Content-Security-Policy (no inline scripts, `worker-src 'self'`), `X-Frame-Options: DENY`, `nosniff`, and no referrer.
+- Input limits: 6,000 characters of text, PNG/JPG/WEBP images up to 4 MB, MP3/WAV/OGG/M4A/AAC/WEBM audio up to 4 MB (`<= 4 MB` combined), base64 checked. Per-IP rate limit of 60 checks a minute, so shared venue Wi-Fi still works.
+- `store: false` on every Gemini call. SecondEar saves no messages or recordings. The trusted family list and chosen language stay in the browser's `localStorage` only.
 
 ## Run it locally
 
@@ -123,7 +131,8 @@ Browser (HTML/CSS/JS, no build)
 npm install
 cp .env.example .env   # then add your Gemini key
 npm start              # http://localhost:8080
-npm test               # 66 tests (node:test)
+npm test               # 77 tests (node:test)
+npm run eval           # 20-case golden benchmark (add `-- --live` for Gemini)
 ```
 
 Without a key, the app still runs using the offline engine.
@@ -139,19 +148,25 @@ gcloud run deploy secondear --source . --region asia-south1 \
 
 ```
 server.js                Express app, security headers, routes
-lib/analyze.js           System prompt, Gemini call, hedged requests, fallback, stage merge
-lib/rules.js             Offline red-flag engine, scam stages and playbook (India-specific)
-lib/schema.js            JSON schema, output normaliser, safety floor
-lib/validate.js          Input validation and rate limiter
+lib/analyze.js           System prompt, Gemini call, AbortController hedging, fallback, stage merge
+lib/rules.js             Re-exports shared offline red-flag engine (`public/rules.js`)
+lib/schema.js            JSON schema (incl. clarifier & extracted_text), normaliser, safety floor
+lib/urlcheck.js          SSRF-safe short-link expander for `bit.ly`, `tinyurl.com`, `t.co`, etc.
+lib/validate.js          Input validation (text, image, audio, language) and rate limiter
 public/index.html        Page
 public/styles.css        Styles (design tokens at the top)
-public/app.js            Checking, rendering, live listening, demo, family circle
+public/app.js            Checking, offline fallback, audio upload, i18n, clarifiers, report copy, install prompt, demo
+public/rules.js          Shared offline red-flag engine, scam stages, playbook, and CAREFUL clarifiers
+public/i18n.js           UI translations and speech locales for en, hi, bn, ta, kn, te
+public/sw.js             Service Worker caching app shell for offline checks & Android share target
 public/stages.js         The four hook stages, shared by browser and server
-public/circle.js         Trusted family circle: storage, call/SMS/WhatsApp links, code word
+public/circle.js         Trusted family circle: storage, call/SMS/WhatsApp links, code word, 1930 summary
 public/guided.js         Not sure? Answer 3 questions: answers to a verdict, never "safe"
 public/hero-grandmother.webp  Hero illustration (AI-generated, 127 KB)
 public/og.png                 Social preview card for the updated UI
 docs/screenshot.png           Desktop home-screen screenshot used in this README
+docs/demo.gif                 Live recording of the scripted fake CBI call catching a scam
+eval/bench.js                 20-case offline & live Gemini golden benchmark
 test/secondear.test.js   Detection, normalising, safety floor, validation, rate limit, Gemini paths
 test/stage.test.js       Stage order, demo stages, stage merge, screenshot safety floor
 test/circle.test.js      Family circle storage, links and code word
@@ -160,13 +175,15 @@ test/server.test.js      HTTP routes, security headers, 400/413 errors, rate lim
 test/links.test.js       Look-alike bank and government links vs official subdomains
 test/requests.test.js    OTP requests hidden behind awareness words, indirect digits, locked YONO, sextortion
 test/guided.test.js      The 3-question check: money is STOP, never LOOKS_SAFE, answer shape
+test/features.test.js    Short-link SSRF guards, audio/lang validation, audio floor, clarifiers, i18n, 1930 summary
 .github/workflows/       CI: npm test on every push, then auto-deploy to Cloud Run from main
 ```
 
 ## Tests
 
-`npm test` runs 66 tests with Node's built-in test runner, and GitHub Actions runs them on every push:
+`npm test` runs 77 tests with Node's built-in test runner, and GitHub Actions runs them on every push:
 
 - **Detection (16):** digital arrest, OTP requests vs a genuine bank OTP SMS, jobs, a safe family message, output normalising, the safety floor, input validation, the rate limiter, the Gemini success path, the offline fallback and prompt-injection wrapping.
 - **Hardening (11):** a tricked model's advice is fully replaced, family news stays safe, an OTP request after a "do not share" line, new Indian scam scripts, bank awareness SMS, `<content>` fencing, hedged requests and offline screenshot fallback.
-- **Look-alike links (4)**, **indirect & hidden OTP/blackmail checks (5)**, **stages (8)**, **3-question check (4)**, **family circle (7)** and **HTTP server (7):** health, security headers, instant verdict with stage, 400 and 413 errors, and the rate limit.
+- **New capabilities (11):** a Gemini-written Yes/No question cannot lower flagged content to safe, SSRF-safe short-link expansion (`isPrivateIp`, DNS/redirect guards), audio MIME/base64/size/combined-cap & `lang` validation, Gemini audio `extracted_text` safety floor & `AbortController` signal wiring, expanded-link scanning, `CAREFUL` clarifiers, complete `en`/`hi`/`bn`/`ta`/`kn`/`te` translations, and `1930` incident report summary formatting.
+- **Look-alike links (4)**, **indirect & hidden OTP/blackmail checks (8)**, **stages (8)**, **3-question check (4)**, **family circle (8)** and **HTTP server (7):** health, security headers, instant verdict with stage, 400 and 413 errors, and the rate limit.

@@ -86,3 +86,22 @@ export function needsCodeWord(answer) {
   if (!answer || answer.verdict === "LOOKS_SAFE") return false;
   return answer.scam_key === "FAMILY" || /family|relative|voice/i.test(String(answer.scam_type || ""));
 }
+
+/** Build a clean, copyable incident summary for 1930 / cybercrime.gov.in reporting. */
+export function buildReportSummary(answer, inputText = "") {
+  const lines = [
+    "SecondEar Cyber Incident Summary",
+    `Verdict: ${WORD[answer?.verdict] || answer?.verdict || "CAREFUL"} (${answer?.scam_type || "Possible scam"})`
+  ];
+  const quotes = (answer?.red_flags || []).map(f => f.quote).filter(Boolean);
+  if (quotes.length) lines.push(`Flagged cues: ${quotes.map(q => `"${q}"`).join(", ")}`);
+  const text = String(inputText || "").trim();
+  const artifacts = [...new Set([
+    ...(text.match(/https?:\/\/[^\s<>"')]+|(?:[a-z0-9-]+\.)+[a-z]{2,}\/[^\s<>"')]*/gi) || []),
+    ...(text.match(/(?:\+?\d[\d\s-]{8,14}\d)/g) || []).map(s => s.replace(/\s+/g, ""))
+  ])].slice(0, 5);
+  if (artifacts.length) lines.push(`Links/Numbers: ${artifacts.join(", ")}`);
+  if (text) lines.push(`Excerpt: ${text.slice(0, 240).replace(/\s+/g, " ")}`);
+  lines.push("Report: Call 1930 | cybercrime.gov.in | sancharsaathi.gov.in/sfc/");
+  return lines.join("\n");
+}
