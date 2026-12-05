@@ -33,7 +33,11 @@ app.use((req, res, next) => {
 });
 
 app.use(express.json({ limit: "6mb" }));
-app.use(express.static(path.join(__dirname, "public"), { maxAge: "1h", extensions: ["html"] }));
+app.use(express.static(path.join(__dirname, "public"), {
+  extensions: ["html"],
+  // HTML always revalidates so new deploys show up at once; assets cache briefly.
+  setHeaders: (res, filePath) => res.set("Cache-Control", filePath.endsWith(".html") ? "no-cache" : "public, max-age=300")
+}));
 
 app.get("/api/health", (req, res) => res.json({ ok: true, gemini: Boolean(process.env.GEMINI_API_KEY) }));
 
