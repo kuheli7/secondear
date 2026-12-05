@@ -12,8 +12,8 @@ const SAMPLES = {
 const WORD = { STOP: "STOP", CAREFUL: "CAREFUL", LOOKS_SAFE: "LOOKS OK" };
 
 // Optional modules (stage order, trusted circle). The page keeps working without them.
-const stagesMod = await import("./stages.js?v=14").catch(() => null);
-const circleMod = await import("./circle.js?v=14").catch(() => null);
+const stagesMod = await import("./stages.js?v=15").catch(() => null);
+const circleMod = await import("./circle.js?v=15").catch(() => null);
 const STAGE_ORDER = ["CONTACT", "FEAR", "ISOLATION", "PAYMENT"];
 const stageIndex = k => (stagesMod?.stageIndex ? stagesMod.stageIndex(k) : STAGE_ORDER.indexOf(k));
 const higherStage = (a, b) => (stagesMod?.higherStage ? stagesMod.higherStage(a, b) : (stageIndex(b) > stageIndex(a) ? b : a));
@@ -373,19 +373,21 @@ function renderCircle(a) {
   const more = $("more-calls");
   more.replaceChildren();
   if (first && risky) {
+    // First family action on any risky result: a ready SMS from this phone to the whole circle.
+    // Browsers cannot send SMS silently, so this opens the SMS app with the message filled in.
+    if (circleMod) {
+      const sms = document.createElement("a");
+      sms.className = "tool";
+      sms.href = circleMod.smsAllLink(people, circleMod.alertMessage(a));
+      sms.textContent = people.length > 1 ? "Text all family now" : `Text ${firstName(first)} now`;
+      more.append(sms);
+    }
     for (const p of people.slice(1)) {
       const link = document.createElement("a");
       link.className = "tool";
       link.href = telLink(p);
       link.textContent = `No answer? Call ${firstName(p)}`;
       more.append(link);
-    }
-    if (circleMod && people.length > 1 && a.verdict === "STOP") {
-      const sms = document.createElement("a");
-      sms.className = "tool";
-      sms.href = circleMod.smsAllLink(people, circleMod.alertMessage(a));
-      sms.textContent = "Tell everyone";
-      more.append(sms);
     }
     if (circleMod && a.verdict === "STOP") {
       const wa = document.createElement("a");

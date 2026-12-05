@@ -21,7 +21,7 @@ Scams in India no longer look like scams. A "CBI officer" on video call says you
 4. **Scam stage bar.** Every hook follows the same path: **Contact → Fear → Cut off → Payment**. The bar shows how far the scammer has got and moves forward live during a call or the demo.
 5. **Say this, then hang up.** The exact words to end the conversation safely.
 6. **Why**, with the scammer's own words highlighted, **What to do now** steps that open by themselves on a STOP, and **Already paid or shared a code?** golden-hour steps (1930, block your bank account, keep the transaction ID).
-7. **Trusted family circle.** Save up to 8 family numbers in order (3 recommended). On a STOP: "Call Riya", then "No answer? Call Aman" for each next person, a "Tell everyone" SMS, a WhatsApp alert, and a family code word reminder for cloned-voice scams. Call 1930 (National Cyber Crime Helpline) is always one tap away.
+7. **Trusted family circle.** Save up to 8 family numbers in order (3 recommended). On a STOP: "Call Riya", then "No answer? Call Aman" for each next person, a "Text all family now" SMS from your own phone (also on CAREFUL), a WhatsApp alert, and a family code word reminder for cloned-voice scams. Call 1930 (National Cyber Crime Helpline) is always one tap away.
 8. **Read aloud** in an Indian English voice.
 
 ## Challenge alignment
