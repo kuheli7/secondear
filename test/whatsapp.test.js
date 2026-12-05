@@ -185,6 +185,87 @@ test("image captions and scripts select the supported analysis languages", async
   });
 });
 
+test("Devanagari text selects Hindi for the reply and later messages from the same sender", async t => {
+  const voiceUrl = "https://media.example.test/hindi-voice";
+  const imageUrl = "https://media.example.test/hindi-image";
+  const { post, analyze, replies } = harness(t, {
+    fetchImpl: async url => {
+      if (url === `${GRAPH}/hindi-voice`) return Response.json({ url: voiceUrl, mime_type: "audio/ogg" });
+      if (url === `${GRAPH}/hindi-image`) return Response.json({ url: imageUrl, mime_type: "image/jpeg" });
+      if (url === voiceUrl || url === imageUrl) return new Response("media data");
+      return ok();
+    }
+  });
+  await post(webhook(textMessage("hindi-text", "क्या यह धोखाधड़ी है?")));
+  assert.equal(analyze.mock.calls[0].arguments[0].lang, "hi");
+  assert.match(replies()[0].text.body, /\nयह कहें: /);
+  assert.doesNotMatch(replies()[0].text.body, /\nSay this: /);
+
+  await post(webhook(textMessage("english-text")));
+  await post(webhook({ id: "hindi-voice-message", from: SENDER, type: "audio", audio: { id: "hindi-voice" } }));
+  await post(webhook({ id: "hindi-image-message", from: SENDER, type: "image", image: { id: "hindi-image" } }));
+  await post(webhook(textMessage("other-sender", MESSAGE_TEXT, "919999999999")));
+  await post(webhook(textMessage("hindi-greeting", "hello")));
+  assert.deepEqual(analyze.mock.calls.map(({ arguments: [input] }) => input.lang), ["hi", "hi", "hi", "hi", "en"]);
+  assert.match(replies().at(-1).text.body, /वॉइस नोट/);
+});
+
+test("the Kannada switch word sends Kannada help and sets the language of the next voice note", async t => {
+  const mediaUrl = "https://media.example.test/kannada-voice";
+  const { post, analyze, replies } = harness(t, {
+    fetchImpl: async url => {
+      if (url === `${GRAPH}/kannada-voice`) return Response.json({ url: mediaUrl, mime_type: "audio/ogg" });
+      if (url === mediaUrl) return new Response("voice data");
+      return ok();
+    }
+  });
+  await post(webhook(textMessage("switch-kannada", "  KaNnAdA  ")));
+  assert.equal(analyze.mock.callCount(), 0);
+  assert.match(replies()[0].text.body, /ಧ್ವನಿ ಸಂದೇಶವನ್ನು.*1930ಕ್ಕೆ ಕರೆ ಮಾಡಿ/);
+
+  await post(webhook({ id: "kannada-voice-message", from: SENDER, type: "audio", audio: { id: "kannada-voice" } }));
+  assert.equal(analyze.mock.calls[0].arguments[0].lang, "kn");
+  assert.match(replies()[1].text.body, /\nಹೀಗೆ ಹೇಳಿ: /);
+
+  await post(webhook(textMessage("switch-english", "english")));
+  assert.equal(replies()[2].text.body, HELP);
+  await post(webhook(textMessage("english-after-switch")));
+  assert.equal(analyze.mock.calls[1].arguments[0].lang, "en");
+});
+
+test("language names switch only when they are the whole text message", async t => {
+  const { post, analyze, replies } = harness(t);
+  const groups = [
+    [/वॉइस नोट/, "hindi", "हिन्दी", "हिंदी"],
+    [/ভয়েস নোট/, "bengali", "bangla", "বাংলা"],
+    [/குரல் செய்தியை/, "tamil", "தமிழ்"],
+    [/ಧ್ವನಿ ಸಂದೇಶವನ್ನು/, "ಕನ್ನಡ"],
+    [/వాయిస్ నోట్/, "telugu", "తెలుగు"]
+  ];
+  for (const [help, ...words] of groups) {
+    for (const word of words) {
+      await post(webhook(textMessage(word, word, `sender-${word}`)));
+      assert.match(replies().at(-1).text.body, help);
+    }
+  }
+  assert.equal(analyze.mock.callCount(), 0);
+  await post(webhook(textMessage("language-in-sentence", "The caller asked me to speak Kannada.")));
+  assert.equal(analyze.mock.calls[0].arguments[0].lang, "en");
+});
+
+test("remembering more than 5000 senders drops the oldest language choice", async t => {
+  const { post, replies } = harness(t);
+  const oldest = textMessage("oldest", "hindi", "oldest-sender");
+  const nextOldest = textMessage("next-oldest", "bengali", "next-oldest-sender");
+  const others = Array.from({ length: 4999 }, (_, i) => textMessage(`switch-${i}`, "tamil", `sender-${i}`));
+  await post(webhook(oldest, nextOldest, ...others));
+
+  await post(webhook(textMessage("oldest-help", "help", oldest.from), textMessage("next-oldest-help", "help", nextOldest.from)));
+  const [first, second] = replies().slice(-2);
+  assert.equal(first.text.body, HELP);
+  assert.match(second.text.body, /ভয়েস নোট/);
+});
+
 test("a media download over 4 MB is refused even without a size header", async t => {
   t.mock.method(console, "warn", () => {});
   const mediaUrl = "https://media.example.test/oversized";
@@ -228,6 +309,15 @@ test("the ninth message per sender gets one wait reply until the minute resets",
   time += 60_000;
   await post(webhook(textMessage("reset")));
   assert.equal(analyze.mock.callCount(), 10);
+});
+
+test("analysis failure and the rate limit notice use the sender's language", async t => {
+  t.mock.method(console, "warn", () => {});
+  const { post, replies } = harness(t, { analyzeImpl: async () => { throw new Error("analysis failed"); } });
+  await post(webhook(textMessage("switch-hindi", "hindi"), textMessage("failed")));
+  assert.match(replies().at(-1).text.body, /^अभी जाँच नहीं हो पाई।.*1930/);
+  for (let i = 3; i <= 9; i++) await post(webhook(textMessage(`greeting-${i}`, "hi")));
+  assert.equal(replies().at(-1).text.body, "कृपया एक मिनट रुकें।");
 });
 
 test("a slow analysis sends the fallback and cannot send a late verdict", async t => {
@@ -280,6 +370,34 @@ test("formatReply keeps STOP instructions and a shareable family alert under 900
   assert.ok(formatReply({ ...STOP, headline: long, next_move: long, say_this: long, scam_type: "স".repeat(100) }).length < 900);
   assert.match(formatReply({ ...STOP, verdict: "CAREFUL" }), /^⚠️ CAREFUL\. Some warning signs\.\n/);
   assert.doesNotMatch(formatReply({ ...STOP, verdict: "LOOKS_SAFE" }), /Next they will ask|Warn your family/);
+});
+
+test("formatReply localizes Hindi labels and fits the encoded family warning under 900 characters", () => {
+  const long = "धोखाधड़ी ".repeat(100);
+  const reply = formatReply({ ...STOP, headline: long, say_this: long, next_move: long, scam_type: long }, "hi");
+  assert.ok(reply.length < 900);
+  assert.match(reply, /^🛑 रुकें। यह धोखाधड़ी है।\n/);
+  assert.match(reply, /\nयह कहें: /);
+  assert.doesNotMatch(reply, /\nSay this: /);
+  assert.match(reply, /\nवे आगे क्या माँगेंगे: /);
+  assert.match(reply, /1930 पर कॉल करें।/);
+  const link = reply.match(/परिवार को बताएँ: (https:\/\/wa\.me\/[^\n]+)/)[1];
+  assert.match(new URL(link).searchParams.get("text"), /^इस धोखाधड़ी से सावधान रहें: धोखाधड़ी.*।$/);
+});
+
+test("formatReply falls back to English for unknown languages", () => {
+  for (const lang of ["fr", "constructor"]) assert.equal(formatReply(STOP, lang), formatReply(STOP, "en"));
+});
+
+test("long replies in every language keep the scam type in the family link", () => {
+  const scamType = "🙂 हिंदी বাংলা தமிழ் ಕನ್ನಡ తెలుగు";
+  const long = scamType.repeat(100);
+  for (const lang of ["en", "hi", "bn", "ta", "kn", "te"]) {
+    const reply = formatReply({ ...STOP, headline: long, say_this: long, next_move: long, scam_type: long }, lang);
+    assert.ok(reply.length < 900, lang);
+    const link = reply.match(/https:\/\/wa\.me\/[^\n]+/)[0];
+    assert.ok(new URL(link).searchParams.get("text").includes("🙂 हिंदी"), lang);
+  }
 });
 
 test("the real server returns 404 for both WhatsApp routes when unconfigured", async t => {
