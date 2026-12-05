@@ -304,6 +304,56 @@ body:has(#result:not([hidden]) .STOP) .masthead { background: #f5e6e3; }
 .skip { position: absolute; left: 12px; top: 10px; z-index: 10; transform: translateY(-160%); border-radius: 12px; padding: 12px 18px; background: var(--ink); color: white; }
 .skip:focus { transform: none; }
 
+/* Full-screen STOP */
+body.panic-open { overflow: hidden; }
+#panic {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-block: clamp(20px, 6vh, 64px);
+  border-top: 8px solid var(--red);
+  background: var(--mist);
+  color: var(--ink);
+  text-align: center;
+}
+.panic-content { display: flex; flex-direction: column; align-items: center; gap: 16px; margin-block: auto; }
+#panic-title, #panic-line { max-width: 90%; margin: 0; overflow-wrap: anywhere; }
+#panic-title { color: var(--red); font: 700 clamp(2.5rem, 8vw, 7rem)/1.12 var(--serif); }
+#panic-line { font-size: clamp(1.125rem, 3vw, 1.5rem); line-height: 1.45; }
+#panic-call, #panic-family {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 20px;
+  border-radius: 999px;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+#panic-call {
+  width: min(90%, 34rem);
+  min-height: 64px;
+  margin-top: 8px;
+  background: var(--blue);
+  color: #fff;
+  font-size: clamp(1.375rem, 4vw, 2rem);
+}
+#panic-call:hover { background: var(--blue-deep); }
+#panic-family { min-height: 48px; border: 1px solid var(--blue); background: var(--card); color: var(--blue-deep); }
+#panic-why { min-height: 44px; padding: 8px 16px; border: 0; background: transparent; color: var(--blue-deep); text-decoration: underline; text-underline-offset: 4px; }
+#verdict { scroll-margin-top: 86px; }
+@media (max-width: 700px) {
+  #panic-call { width: 90%; }
+  #verdict { scroll-margin-top: 126px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #panic:not([hidden]) .panic-content { animation: panic-in 160ms ease-out; }
+  @keyframes panic-in { from { opacity: 0; } }
+}
+
 .dialog { width: min(480px, 100% - 28px); max-height: 90dvh; padding: clamp(18px, 4vw, 30px); border: 1px solid var(--rule-strong); border-radius: 24px; background: var(--card); color: var(--ink); }
 .dialog::backdrop { background: rgba(31,43,61,.5); }
 .dialog h2 { margin: 0; font: 600 32px/1.15 var(--serif); }

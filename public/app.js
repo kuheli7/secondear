@@ -17,12 +17,13 @@ const SAMPLES = {
 const WORD = { STOP: "Do not reply.", CAREFUL: "Be careful.", LOOKS_SAFE: "Looks OK." };
 const RISK = { STOP: "High risk", CAREFUL: "Use caution", LOOKS_SAFE: "Low risk" };
 
-// Optional modules (stage order, trusted circle, offline rules, localization). The page keeps working without them.
-const stagesMod = await import("./stages.js?v=25").catch(() => null);
-const circleMod = await import("./circle.js?v=25").catch(() => null);
-const guidedMod = await import("./guided.js?v=25").catch(() => null);
-const rulesMod = await import("./rules.js?v=25").catch(() => null);
-const i18nMod = await import("./i18n.js?v=25").catch(() => null);
+// Optional modules. The page keeps working without them.
+const stagesMod = await import("./stages.js?v=26").catch(() => null);
+const circleMod = await import("./circle.js?v=26").catch(() => null);
+const guidedMod = await import("./guided.js?v=26").catch(() => null);
+const rulesMod = await import("./rules.js?v=26").catch(() => null);
+const i18nMod = await import("./i18n.js?v=26").catch(() => null);
+const panicMod = await import("./panic.js?v=26").catch(() => null);
 const STAGE_ORDER = ["CONTACT", "FEAR", "ISOLATION", "PAYMENT"];
 const stageIndex = k => (stagesMod?.stageIndex ? stagesMod.stageIndex(k) : STAGE_ORDER.indexOf(k));
 const higherStage = (a, b) => (stagesMod?.higherStage ? stagesMod.higherStage(a, b) : (stageIndex(b) > stageIndex(a) ? b : a));
@@ -40,14 +41,17 @@ async function postJSON(url, body) {
   return data;
 }
 
-async function check({ mode = "message", silent = false } = {}) {
+async function check({
+  mode = "message",
+  silent = false,
+  alarmSession = mode === "call" || state.listening ? state.alarmSession : null
+} = {}) {
   const text = $("msg").value.trim();
   if (!text && !state.image && !state.audio) return showError("Paste the message, add a photo or add an audio clip first.");
   hideError();
   showResult = true;
   // Keep the call wording even if listening stops before the answer arrives.
   const fromCall = mode === "call" || state.listening;
-  const alarmSession = fromCall ? state.alarmSession : null;
   if (!silent && !$("result").hidden) reveal($("result"));
   if (!silent && mode === "message") state.stage = null;
   const id = ++state.requestId;
@@ -200,7 +204,9 @@ function render(a, { thinking, silent, fromCall, alarmSession }) {
     $("copy-report-btn").textContent = tr("copy_report", "Copy 1930 report summary");
   }
 
-  if (firstShow && showResult) reveal($("result"));
+  if (a.verdict === "STOP") maybeOpenPanic(a, { thinking, alarmSession });
+  if (!panic.hidden && a.verdict !== "STOP") closePanic();
+  else if (firstShow && showResult && panic.hidden) reveal($("result"));
   if (alarmSession && alarmSession === state.alarmSession && a.verdict === "STOP") {
     if (!alarmSession.warned) {
       alarmSession.warned = true;
@@ -209,6 +215,56 @@ function render(a, { thinking, silent, fromCall, alarmSession }) {
     }
   } else if (!silent && !thinking) speak(a);
 }
+
+// ---------- Full-screen STOP ----------
+const panic = $("panic");
+let panicShownFor = null;
+let panicPreviousFocus = null;
+let panicBackground = [];
+
+function maybeOpenPanic(answer, { thinking, alarmSession }) {
+  const requestId = state.requestId;
+  if (alarmSession?.panicShown || !panicMod?.shouldPanic(answer, { thinking, requestId, shownFor: panicShownFor })) return;
+  panicShownFor = requestId;
+  if (alarmSession) alarmSession.panicShown = true;
+  if (!panic.hidden) return;
+
+  panicPreviousFocus = document.activeElement;
+  $("family-dialog").close();
+  panicBackground = [...document.body.children].filter(el => el !== panic && !el.inert);
+  panicBackground.forEach(el => { el.inert = true; });
+  panic.hidden = false;
+  document.body.classList.add("panic-open");
+  $("panic-call").focus();
+}
+
+function closePanic() {
+  if (panic.hidden) return;
+  panic.hidden = true;
+  document.body.classList.remove("panic-open");
+  panicBackground.forEach(el => { el.inert = false; });
+  panicBackground = [];
+  showResult = true;
+  $("result").hidden = false;
+  reveal($("verdict") || panicPreviousFocus);
+  panicPreviousFocus = null;
+}
+
+$("panic-why").addEventListener("click", closePanic);
+panic.addEventListener("keydown", event => {
+  if (event.key === "Escape") {
+    event.preventDefault();
+    closePanic();
+  } else if (event.key === "Tab") {
+    const call = $("panic-call");
+    const why = $("panic-why");
+    const [last, next] = event.shiftKey ? [call, why] : [why, call];
+    if (document.activeElement === last) {
+      event.preventDefault();
+      next.focus();
+    }
+  }
+});
 
 // Stage bar: never moves backwards during one check, live call or demo.
 function renderStages(a) {
@@ -233,8 +289,10 @@ function renderStages(a) {
 function speak(a) {
   if (!("speechSynthesis" in window) || !a) return;
   speechSynthesis.cancel();
-  const parts = [$("verdict-word").textContent, a.headline];
-  if (a.verdict !== "LOOKS_SAFE") parts.push("Next, they will ask: " + a.next_move, "Say this: " + a.say_this);
+  const parts = panic.hidden
+    ? [$("verdict-word").textContent, a.headline]
+    : [$("panic-title").textContent, $("panic-line").textContent];
+  if (panic.hidden && a.verdict !== "LOOKS_SAFE") parts.push("Next, they will ask: " + a.next_move, "Say this: " + a.say_this);
   const u = new SpeechSynthesisUtterance(parts.join(" "));
   const loc = speechLocale();
   const voice = speechSynthesis.getVoices().find(v => v.lang === loc || v.lang.startsWith(loc.slice(0, 2)));
@@ -392,7 +450,7 @@ function startListening() {
 
   recognizer.start();
   state.listening = true;
-  state.alarmSession = { warned: false };
+  state.alarmSession = { warned: false, panicShown: false };
   state.stage = null;
   $("listen-btn").setAttribute("aria-pressed", "true");
   $("listen-label").textContent = tr("stop_listening", "Stop listening");
@@ -409,6 +467,7 @@ function startListening() {
 }
 
 function stopListening() {
+  const alarmSession = state.alarmSession;
   state.listening = false;
   state.alarmSession = null;
   clearInterval(checkTimer);
@@ -416,7 +475,7 @@ function stopListening() {
   $("listen-btn").setAttribute("aria-pressed", "false");
   $("listen-label").textContent = tr("listen_btn", "Listen to the call");
   setLive(false);
-  if ($("msg").value.trim()) check({ mode: "call" });
+  if ($("msg").value.trim()) check({ mode: "call", alarmSession });
 }
 
 $("listen-btn").addEventListener("click", () => {
@@ -450,7 +509,7 @@ function runDemo() {
   if (state.demo) return stopDemo();
   if (state.listening) stopListening();
   state.demo = true;
-  state.alarmSession = { warned: false };
+  state.alarmSession = { warned: false, panicShown: false };
   state.stage = null;
   $("demo-btn").setAttribute("aria-pressed", "true");
   $("demo-label").textContent = tr("stop_demo", "Stop the demo");
@@ -490,6 +549,17 @@ function renderCircle(a) {
   const { people, codeWord } = loadPeople();
   const risky = a ? a.verdict !== "LOOKS_SAFE" : false;
   const first = people[0];
+  const smsLink = first && risky && circleMod ? circleMod.smsAllLink(people, circleMod.alertMessage(a)) : "";
+  const panicCall = $("panic-call");
+  panicCall.href = first ? telLink(first) : "tel:1930";
+  panicCall.textContent = first
+    ? tr("panic_call_name", "Call {name}").replace("{name}", () => firstName(first))
+    : tr("panic_call_1930", "Call 1930");
+  const panicFamily = $("panic-family");
+  panicFamily.hidden = !smsLink;
+  if (smsLink) panicFamily.href = smsLink;
+  else panicFamily.removeAttribute("href");
+
   $("first-call").hidden = !first;
   $("family-btn").hidden = Boolean(first);
   if (first) {
@@ -502,10 +572,10 @@ function renderCircle(a) {
   if (first && risky) {
     // First family action on any risky result: a ready SMS from this phone to the whole circle.
     // Browsers cannot send SMS silently, so this opens the SMS app with the message filled in.
-    if (circleMod) {
+    if (smsLink) {
       const sms = document.createElement("a");
       sms.className = "tool";
-      sms.href = circleMod.smsAllLink(people, circleMod.alertMessage(a));
+      sms.href = smsLink;
       sms.textContent = people.length > 1 ? "Text all family now" : `Text ${firstName(first)} now`;
       more.append(sms);
     }

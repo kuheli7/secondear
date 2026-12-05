@@ -310,6 +310,7 @@ export function offlineAnswer(text) {
   }[scan.verdict];
   return {
     verdict: scan.verdict,
+    hard_flag: scan.hard_flag,
     risk_score: scan.risk_score,
     scam_type: scan.verdict === "LOOKS_SAFE" ? SCAM_TYPES.NONE : scan.scam_type,
     scam_key: scan.verdict === "LOOKS_SAFE" ? "NONE" : scan.scam_key,

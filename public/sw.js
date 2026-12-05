@@ -1,16 +1,17 @@
 // SecondEar Service Worker: enables Android WebAPK share_target and full offline resilience.
-const CACHE = "secondear-v25";
+const CACHE = "secondear-v26";
 const ASSETS = [
   "/",
   "/index.html",
-  "/styles.css?v=25",
-  "/app.js?v=25",
-  "/rules.js?v=25",
-  "/stages.js?v=25",
-  "/circle.js?v=25",
-  "/guided.js?v=25",
-  "/i18n.js?v=25",
-  "/favicon.svg?v=25",
+  "/styles.css?v=26",
+  "/app.js?v=26",
+  "/rules.js?v=26",
+  "/stages.js?v=26",
+  "/circle.js?v=26",
+  "/guided.js?v=26",
+  "/i18n.js?v=26",
+  "/panic.js?v=26",
+  "/favicon.svg?v=26",
   "/hero-grandmother.webp",
   "/icon-192.png",
   "/icon-512.png",
