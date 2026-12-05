@@ -14,11 +14,23 @@ jobs:
         env:
           NODE_ENV: test
 
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+
   # Every push to main that passes the tests goes live on Cloud Run.
   # Keyless sign-in (Workload Identity Federation): no Google key is stored in GitHub.
   # The service keeps its existing settings, including the Gemini key, between deploys.
   deploy:
-    needs: test
+    needs: [test, e2e]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     concurrency: deploy-cloud-run
@@ -33,3 +45,26 @@ jobs:
           service_account: github-deployer@gen-lang-client-0501598664.iam.gserviceaccount.com
       - uses: google-github-actions/setup-gcloud@v2
       - run: gcloud run deploy secondear --source . --region asia-south1 --project gen-lang-client-0501598664 --quiet
+      - name: Live smoke check
+        shell: bash
+        run: |
+          base_url='https://secondear-1097141934092.asia-south1.run.app'
+          payload='{"text":"This is CBI. You are under digital arrest. Transfer your savings to the RBI safe account now."}'
+
+          for attempt in 1 2 3 4; do
+            if curl -fsS --max-time 60 "$base_url/api/health" \
+                | jq -e '.gemini == true or error("Expected gemini: true from /api/health")' >/dev/null \
+              && curl -fsS --max-time 60 --json "$payload" "$base_url/api/analyze" \
+                | jq -e '(.verdict == "STOP" and .source == "gemini") or error("Expected STOP from Gemini at /api/analyze")' >/dev/null; then
+              echo 'Live Gemini smoke check passed.'
+              exit 0
+            fi
+
+            if [ "$attempt" -lt 4 ]; then
+              echo "Smoke check attempt $attempt failed. Retrying in 10 seconds."
+              sleep 10
+            fi
+          done
+
+          echo 'Live Gemini smoke check failed after 4 attempts.' >&2
+          exit 1
