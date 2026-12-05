@@ -70,7 +70,9 @@ app.use((err, req, res, next) => {
 });
 
 const port = Number(process.env.PORT) || 8080;
-if (process.env.NODE_ENV !== "test") {
+// Listen only when run directly (npm start), never when imported by tests.
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain && process.env.NODE_ENV !== "test") {
   app.listen(port, () => console.log(`SecondEar listening on :${port} (gemini=${Boolean(process.env.GEMINI_API_KEY)})`));
 }
 export default app;
