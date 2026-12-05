@@ -104,7 +104,7 @@ Browser (HTML/CSS/JS, no build)
 ## Google services used
 
 - **Gemini API** (`@google/genai`, Interactions API) with JSON schema structured output and image understanding for screenshots. Models: `gemini-3.1-flash-lite`, with `gemini-3.5-flash-lite` as the hedged backup.
-- **Google Cloud Run** (asia-south1, Mumbai) for hosting, built from source with Cloud Build.
+- **Google Cloud Run** (asia-south1, Mumbai) for hosting, built from source with Cloud Build. Every push to `main` that passes the tests deploys automatically through GitHub Actions, with keyless Workload Identity Federation sign-in.
 - **Google Fonts** for Atkinson Hyperlegible and Source Serif 4.
 
 ## Security and privacy
