@@ -15,13 +15,13 @@
     <meta property="og:image:height" content="630">
     <meta property="og:image:alt" content="SecondEar: Is this a scam? beside an illustration of a grandmother on a phone call.">
     <meta name="twitter:card" content="summary_large_image">
-    <link rel="icon" href="/favicon.svg?v=25" type="image/svg+xml">
+    <link rel="icon" href="/favicon.svg?v=26" type="image/svg+xml">
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel="apple-touch-icon" href="/icon-192.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&amp;family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&amp;display=swap">
-    <link rel="stylesheet" href="/styles.css?v=25">
+    <link rel="stylesheet" href="/styles.css?v=26">
   </head>
   <body>
     <a class="skip" href="#msg">Skip to the message box</a>
@@ -157,7 +157,7 @@
 
       <section id="result" class="res" aria-live="polite" aria-busy="false" aria-labelledby="verdict-word" tabindex="-1" hidden>
         <div class="wrap">
-          <div id="verdict" class="verdict">
+          <div id="verdict" class="verdict" tabindex="-1">
             <div class="res-top">
               <div>
                 <h2 id="verdict-word" class="display"></h2>
@@ -421,6 +421,15 @@
       </form>
     </dialog>
 
-    <script src="/app.js?v=25" type="module"></script>
+    <div id="panic" role="alertdialog" aria-modal="true" aria-labelledby="panic-title" aria-describedby="panic-line" hidden>
+      <div class="panic-content">
+        <h2 id="panic-title" data-i18n="panic_title">STOP. Hang up.</h2>
+        <p id="panic-line" data-i18n="panic_line">Do not pay, click or share any code.</p>
+        <a id="panic-call" href="tel:1930">Call 1930</a>
+        <a id="panic-family" data-i18n="panic_family" hidden>Tell family</a>
+        <button id="panic-why" type="button" data-i18n="panic_why">Why?</button>
+      </div>
+    </div>
+    <script src="/app.js?v=26" type="module"></script>
   </body>
 </html>
