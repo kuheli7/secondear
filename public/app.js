@@ -6,18 +6,25 @@ const SAMPLES = {
   kyc: "Dear Customer, your SBI account KYC has expired and your account will be BLOCKED today. Update immediately at bit.ly/sbi-kyc-upd and share the OTP with our executive to avoid suspension.",
   family: "Caller (sounds exactly like my son): Papa, I had an accident and the police are here. Please don't tell Mummy. Send 50,000 by UPI to this number right now, my phone is broken, this is my friend's number.",
   job: "Hi! We are hiring for part time work from home. Just like YouTube videos and rate hotels, earn Rs 3000 per day. To start, pay a registration fee of Rs 999 and join our Telegram group t.me/earn-daily-task.",
+  // Examples for the "Scams it catches" cards on the home page.
+  courier: "Automated call: Your FedEx parcel has been held by customs because it contains drugs and fake passports. Your Aadhaar is linked to this parcel. Press 1 to speak to the customs officer now.",
+  bill: "Dear Consumer, your electricity power will be disconnected tonight at 9:30 PM because your previous month bill was not updated. Call our electricity officer on this number immediately.",
+  remote: "Caller: I am from your bank's technical team. There is a problem in your account. Please install AnyDesk from the Play Store and tell me the 9 digit code so I can fix it for you.",
+  prize: "Congratulations! You have won a Tata car in the KBC lucky draw. To claim your prize, pay Rs 12,500 tax today and send the receipt to our manager on WhatsApp.",
   safe: "Hi Ma, this is Riya. My class got over early, I will reach home by 6. Can you keep some tea ready?"
 };
 
-const WORD = { STOP: "STOP", CAREFUL: "CAREFUL", LOOKS_SAFE: "LOOKS OK" };
+const WORD = { STOP: "Do not reply.", CAREFUL: "Be careful.", LOOKS_SAFE: "Looks OK." };
+const RISK = { STOP: "High risk", CAREFUL: "Use caution", LOOKS_SAFE: "Low risk" };
 
 // Optional modules (stage order, trusted circle). The page keeps working without them.
-const stagesMod = await import("./stages.js?v=16").catch(() => null);
-const circleMod = await import("./circle.js?v=16").catch(() => null);
+const stagesMod = await import("./stages.js?v=18").catch(() => null);
+const circleMod = await import("./circle.js?v=18").catch(() => null);
 const STAGE_ORDER = ["CONTACT", "FEAR", "ISOLATION", "PAYMENT"];
 const stageIndex = k => (stagesMod?.stageIndex ? stagesMod.stageIndex(k) : STAGE_ORDER.indexOf(k));
 const higherStage = (a, b) => (stagesMod?.higherStage ? stagesMod.higherStage(a, b) : (stageIndex(b) > stageIndex(a) ? b : a));
 const state = { image: null, requestId: 0, lastAnswer: null, listening: false, speaking: false, demo: false, warned: false, gotDeep: false, stage: null };
+let showResult = false;
 
 // ---------- Checking: instant offline answer, then Gemini ----------
 async function postJSON(url, body) {
@@ -31,6 +38,10 @@ async function check({ mode = "message", silent = false } = {}) {
   const text = $("msg").value.trim();
   if (!text && !state.image) return showError("Paste the message or add a photo first.");
   hideError();
+  showResult = true;
+  // Keep the call wording even if listening stops before the answer arrives.
+  const fromCall = mode === "call" || state.listening;
+  if (!silent && !$("result").hidden) reveal($("result"));
   if (!silent && mode === "message") state.stage = null;
   const id = ++state.requestId;
   const btn = $("check-btn");
@@ -42,7 +53,7 @@ async function check({ mode = "message", silent = false } = {}) {
   // The instant check reads text only, so skip it when a screenshot is attached.
   if (text && !state.image) {
     postJSON("/api/quick", { text, mode })
-      .then(a => { if (id === state.requestId && !state.gotDeep) render(a, { thinking: true, silent }); })
+      .then(a => { if (id === state.requestId && !state.gotDeep) render(a, { thinking: true, silent, fromCall }); })
       .catch(() => {});
   }
 
@@ -50,7 +61,7 @@ async function check({ mode = "message", silent = false } = {}) {
     const answer = await postJSON("/api/analyze", { text, mode, image: state.image });
     if (id !== state.requestId) return;
     state.gotDeep = true;
-    render(answer, { thinking: false, silent });
+    render(answer, { thinking: false, silent, fromCall });
   } catch (err) {
     if (id === state.requestId) {
       showError(err.message);
@@ -67,13 +78,16 @@ async function check({ mode = "message", silent = false } = {}) {
 }
 
 // ---------- Rendering ----------
-function render(a, { thinking, silent }) {
+function render(a, { thinking, silent, fromCall }) {
   const firstShow = $("result").hidden;
   state.lastAnswer = a;
-  $("result").hidden = false;
+  $("result").hidden = !showResult;
 
   $("verdict").className = `verdict ${a.verdict}${thinking ? " thinking" : ""}`;
-  $("verdict-word").textContent = WORD[a.verdict] || a.verdict;
+  const word = fromCall && a.verdict === "STOP" ? "End the call." : WORD[a.verdict] || a.verdict;
+  $("verdict-word").textContent = word;
+  $("stop-step").textContent = word;
+  $("risk-label").textContent = RISK[a.verdict] || "";
   $("headline").textContent = a.headline;
   $("scam-type").textContent = a.verdict === "LOOKS_SAFE" ? "" : a.scam_type;
   $("source").textContent = thinking ? "Quick check. Gemini is reading…" : a.source === "gemini" ? "Checked by Gemini" : "Offline check";
@@ -83,6 +97,9 @@ function render(a, { thinking, silent }) {
 
   // A normal message needs no "hang up" advice.
   $("advice").hidden = a.verdict === "LOOKS_SAFE";
+  // Safe results have no advice panel, but their verdict can still be read aloud.
+  const hearPanel = $("advice").hidden ? $("verdict") : $("say-this").parentElement;
+  if ($("speak-btn").parentElement !== hearPanel) hearPanel.append($("speak-btn"));
   $("next-move").textContent = a.next_move;
   $("say-this").textContent = a.say_this;
 
@@ -111,7 +128,7 @@ function render(a, { thinking, silent }) {
   if (a.verdict === "STOP") $("todo").open = true;
   $("paid").hidden = a.verdict === "LOOKS_SAFE";
 
-  if (firstShow) $("result").scrollIntoView({ behavior: "smooth", block: "start" });
+  if (firstShow && showResult) reveal($("result"));
   if (!silent && !thinking) speak(a);
 }
 
@@ -138,7 +155,7 @@ function renderStages(a) {
 function speak(a) {
   if (!("speechSynthesis" in window) || !a) return;
   speechSynthesis.cancel();
-  const parts = [WORD[a.verdict] + ".", a.headline];
+  const parts = [$("verdict-word").textContent, a.headline];
   if (a.verdict !== "LOOKS_SAFE") parts.push("Next, they will ask: " + a.next_move, "Say this: " + a.say_this);
   const u = new SpeechSynthesisUtterance(parts.join(" "));
   const voice = speechSynthesis.getVoices().find(v => v.lang === "en-IN");
@@ -285,7 +302,7 @@ function stopListening() {
   clearInterval(checkTimer);
   try { recognizer?.stop(); } catch { /* ignore */ }
   $("listen-btn").setAttribute("aria-pressed", "false");
-  $("listen-label").textContent = "Listen to call";
+  $("listen-label").textContent = "Listen to the call";
   setLive(false);
   if ($("msg").value.trim()) check({ mode: "call" });
 }
@@ -444,6 +461,7 @@ function openCircle() {
 }
 
 $("family-btn").addEventListener("click", openCircle);
+$("home-family-btn").addEventListener("click", openCircle);
 $("add-person").addEventListener("click", () => addRow());
 $("family-cancel").addEventListener("click", () => $("family-dialog").close());
 function saveFamily(people, codeWord) {
@@ -474,6 +492,21 @@ $("family-form").addEventListener("submit", e => {
 });
 
 // ---------- Wiring ----------
+// Move focus with the view so keyboard users land on the same content they see.
+function reveal(element, block = "start") {
+  element.focus({ preventScroll: true });
+  element.scrollIntoView({ block, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+}
+$("to-paste").addEventListener("click", () => reveal($("msg"), "center"));
+function returnToMessage(event) {
+  event.preventDefault();
+  // A pending deep answer can finish without pulling the user out of the editor.
+  showResult = false;
+  $("result").hidden = true;
+  reveal($("msg"), "center");
+}
+$("back-to-check").addEventListener("click", returnToMessage);
+document.querySelector(".skip").addEventListener("click", returnToMessage);
 function showError(msg) { const e = $("error"); e.textContent = msg; e.hidden = false; }
 function hideError() { $("error").hidden = true; }
 
