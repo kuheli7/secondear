@@ -41,7 +41,7 @@ app.use(express.static(path.join(__dirname, "public"), {
 
 app.get("/api/health", (req, res) => res.json({ ok: true, gemini: Boolean(process.env.GEMINI_API_KEY) }));
 
-const limiter = createRateLimiter({ windowMs: 60_000, max: 20 });
+const limiter = createRateLimiter({ windowMs: 60_000, max: 60 });
 
 // Instant answer from the offline red-flag engine (< 5 ms), shown while Gemini thinks.
 app.post("/api/quick", (req, res) => {

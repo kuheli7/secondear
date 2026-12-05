@@ -30,6 +30,10 @@ test("a genuine bank OTP SMS is not flagged as STOP", () => {
   assert.equal(offlineAnswer("Your OTP is 482913. Do not share it with anyone.").scam_type, "No clear scam signs");
 });
 
+test("'don't worry, share the OTP' is still a hard flag", () => {
+  assert.equal(scanText("Don't worry, share the OTP and your account will be safe").hard_flag, true);
+});
+
 test("the KYC sample that asks to share the OTP is still STOP", () => {
   const r = scanText("Your SBI KYC has expired and account will be BLOCKED today. Update at bit.ly/x and share the OTP with our executive.");
   assert.equal(r.verdict, "STOP");

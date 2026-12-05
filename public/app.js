@@ -49,7 +49,12 @@ async function check({ mode = "message", silent = false } = {}) {
     state.gotDeep = true;
     render(answer, { thinking: false, silent });
   } catch (err) {
-    if (id === state.requestId) showError(err.message);
+    if (id === state.requestId) {
+      showError(err.message);
+      const src = $("source");
+      src.className = "source";
+      src.textContent = "Offline safety check";
+    }
   } finally {
     if (id === state.requestId) {
       btn.disabled = false;

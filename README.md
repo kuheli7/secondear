@@ -52,6 +52,7 @@ Browser (HTML/CSS/JS, no build)
 
 - **Gemini API** (`@google/genai`, Interactions API) with JSON schema structured output and image understanding for screenshots. Models: `gemini-3.1-flash-lite` and `gemini-3.5-flash-lite`, raced in parallel.
 - **Google Cloud Run** (asia-south1, Mumbai) for hosting, built from source with Cloud Build.
+- **Google Fonts** for Atkinson Hyperlegible, a typeface made for low-vision readers.
 
 ## Security and privacy
 
@@ -59,7 +60,7 @@ Browser (HTML/CSS/JS, no build)
 - Prompt-injection defence: scam content is wrapped in `<content>` tags and the system instruction tells the model to treat it as data only. There is a test for this.
 - Strict Content-Security-Policy (no inline scripts), `X-Frame-Options: DENY`, `nosniff`, and no referrer.
 - Input limits: 6,000 characters of text, PNG/JPG/WEBP images up to 4 MB, base64 checked.
-- Per-IP rate limit (20 checks per minute).
+- Per-IP rate limit (60 checks per minute, so shared venue Wi-Fi still works).
 - `store: false` on every Gemini call. SecondEar saves no messages or recordings. Live listening uses the browser's built-in speech service; no audio is sent to the SecondEar server. The trusted contact stays in the browser's localStorage only.
 
 ## Run it locally
@@ -68,7 +69,7 @@ Browser (HTML/CSS/JS, no build)
 npm install
 cp .env.example .env   # then add your Gemini key
 npm start            # http://localhost:8080
-npm test             # 15 unit tests (node:test)
+npm test             # 16 unit tests (node:test)
 ```
 
 Without a key, the app still runs using the offline engine.
@@ -94,4 +95,4 @@ test/              Unit tests
 
 ## Tests
 
-`npm test` runs 15 tests that cover scam detection (digital arrest, OTP requests vs genuine bank OTP SMS, jobs, a safe message), model output normalisation, the safety floor, input validation, the rate limiter, the Gemini success path, the offline fallback, and prompt-injection wrapping.
+`npm test` runs 16 tests that cover scam detection (digital arrest, OTP requests vs genuine bank OTP SMS, jobs, a safe message), model output normalisation, the safety floor, input validation, the rate limiter, the Gemini success path, the offline fallback, and prompt-injection wrapping.
