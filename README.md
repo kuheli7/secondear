@@ -144,6 +144,16 @@ gcloud run deploy secondear --source . --region asia-south1 \
   --allow-unauthenticated --env-vars-file env.yaml
 ```
 
+## WhatsApp bot (optional)
+
+Forward a suspicious message, screenshot or voice note to the SecondEar WhatsApp number for a verdict and what to say.
+Set `WHATSAPP_TOKEN` (Cloud API access token), `WHATSAPP_PHONE_NUMBER_ID` (Meta phone number ID),
+`WHATSAPP_VERIFY_TOKEN` (a token you choose), and `WHATSAPP_APP_SECRET` (Meta app secret).
+In the Meta dashboard, set the WhatsApp webhook URL to `https://<service>/api/whatsapp`,
+enter the matching verify token, and subscribe to the `messages` webhook field.
+Set the values directly on Cloud Run with `gcloud run services update secondear --region asia-south1 --update-env-vars ...`.
+Keep live values out of committed files.
+
 ## Project layout
 
 ```

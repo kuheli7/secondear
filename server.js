@@ -5,6 +5,7 @@ import fs from "node:fs";
 import { analyze } from "./lib/analyze.js";
 import { offlineAnswer } from "./lib/rules.js";
 import { validateRequest, createRateLimiter } from "./lib/validate.js";
+import { createWhatsAppHandlers } from "./lib/whatsapp.js";
 
 // Load .env for local runs (Cloud Run injects env vars directly).
 const envFile = path.join(path.dirname(fileURLToPath(import.meta.url)), ".env");
@@ -32,14 +33,25 @@ app.use((req, res, next) => {
   next();
 });
 
-app.use(express.json({ limit: "6mb" }));
+const whatsapp = createWhatsAppHandlers();
+app.get("/api/whatsapp", whatsapp.verify);
+if (!whatsapp.enabled) app.post("/api/whatsapp", whatsapp.receive);
+
+app.use(express.json({
+  limit: "6mb",
+  verify: (req, _res, buf) => {
+    if (req.originalUrl.startsWith("/api/whatsapp")) req.rawBody = buf;
+  }
+}));
+if (whatsapp.enabled) app.post("/api/whatsapp", whatsapp.receive);
+
 app.use(express.static(path.join(__dirname, "public"), {
   extensions: ["html"],
   // HTML always revalidates so new deploys show up at once; assets cache briefly.
   setHeaders: (res, filePath) => res.set("Cache-Control", filePath.endsWith(".html") ? "no-cache" : "public, max-age=300")
 }));
 
-app.get("/api/health", (req, res) => res.json({ ok: true, gemini: Boolean(process.env.GEMINI_API_KEY) }));
+app.get("/api/health", (req, res) => res.json({ ok: true, gemini: Boolean(process.env.GEMINI_API_KEY), whatsapp: whatsapp.enabled }));
 
 const limiter = createRateLimiter({ windowMs: 60_000, max: 60 });
 
