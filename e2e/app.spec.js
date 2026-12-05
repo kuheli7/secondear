@@ -1,11 +1,15 @@
 import { test as base, expect } from "@playwright/test";
 
 const scamText = "Share your OTP with our executive now";
+const tinyWav = Buffer.from("UklGRjQAAABXQVZFZm10IBAAAAABAAEAwF0AAIC7AAACABAAZGF0YRAAAAAAAAAAAAAAAAAAAAAAAAAA", "base64");
 
 const test = base.extend({
   page: async ({ page }, use) => {
     const errors = [];
     page.on("console", message => {
+      // Chromium reports the expected HTTP fallback response as a resource diagnostic.
+      if (message.location().url.endsWith("/api/speak") &&
+          message.text() === "Failed to load resource: the server responded with a status of 503 (Service Unavailable)") return;
       if (message.type() === "error") errors.push(message.text());
     });
     page.on("pageerror", error => errors.push(String(error)));
@@ -137,4 +141,55 @@ test("guided check returns STOP when asked for money or a code", async ({ page }
 
   await expect(page.locator("#verdict")).toHaveClass(/\bSTOP\b/);
   await expect(page.locator("#verdict-word")).toHaveText("Stop now.");
+});
+
+test("Hear it uses browser speech when Gemini voice is unavailable", async ({ page, request }) => {
+  const response = await request.post("/api/speak", { data: { text: "Looks OK.", lang: "en", tone: "calm" } });
+  expect(response.status()).toBe(503);
+  expect(await response.json()).toEqual({ error: "voice_unavailable" });
+
+  await page.addInitScript(() => {
+    window.spoken = [];
+    window.speechSynthesis.speak = utterance => window.spoken.push(utterance.text);
+  });
+  await page.reload();
+  const spokenCount = () => page.evaluate(() => window.spoken.length);
+  await page.getByRole("button", { name: "Normal message" }).click();
+  await expect.poll(spokenCount).toBeGreaterThan(0);
+
+  const automaticCount = await spokenCount();
+  await page.locator("#speak-btn").click();
+  await expect.poll(spokenCount).toBeGreaterThan(automaticCount);
+  await expect(page.locator("#speak-btn")).not.toHaveAttribute("aria-busy", "true");
+});
+
+test("Hear it plays the Gemini WAV and replays it from memory", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.played = [];
+    window.spoken = [];
+    HTMLMediaElement.prototype.play = function () {
+      window.played.push(this.src);
+      return Promise.resolve();
+    };
+    window.speechSynthesis.speak = utterance => window.spoken.push(utterance.text);
+  });
+  let requests = 0;
+  await page.route("**/api/speak", async route => {
+    requests++;
+    await route.fulfill({ contentType: "audio/wav", body: tinyWav });
+  });
+  await page.reload();
+
+  await page.getByRole("button", { name: "Normal message" }).click();
+  const hear = page.locator("#speak-btn");
+  const playedCount = () => page.evaluate(() => window.played.length);
+  await expect.poll(playedCount).toBe(2); // Silent tap unlock, then the result.
+  await expect(hear).not.toHaveAttribute("aria-busy", "true");
+
+  await hear.click();
+  await expect.poll(playedCount).toBe(3);
+  const { played, spoken } = await page.evaluate(() => ({ played: window.played, spoken: window.spoken }));
+  expect(played[2]).toMatch(/^blob:/);
+  expect(spoken).toEqual([]);
+  expect(requests).toBe(1);
 });

@@ -2,7 +2,9 @@ import express from "express";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import fs from "node:fs";
+import { GoogleGenAI } from "@google/genai";
 import { analyze } from "./lib/analyze.js";
+import { createSpeechHandler } from "./lib/speech.js";
 import { offlineAnswer } from "./lib/rules.js";
 import { validateRequest, createRateLimiter, deviceIdFrom } from "./lib/validate.js";
 import { createWhatsAppHandlers } from "./lib/whatsapp.js";
@@ -45,13 +47,23 @@ app.use(express.json({
 }));
 if (whatsapp.enabled) app.post("/api/whatsapp", whatsapp.receive);
 
+let speechClient;
+app.post("/api/speak", createSpeechHandler({
+  getClient: () => {
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) return null;
+    speechClient ||= new GoogleGenAI({ apiKey, apiVersion: "v1beta" });
+    return speechClient;
+  }
+}));
+
 app.use(express.static(path.join(__dirname, "public"), {
   extensions: ["html"],
   // HTML always revalidates so new deploys show up at once; assets cache briefly.
   setHeaders: (res, filePath) => res.set("Cache-Control", filePath.endsWith(".html") ? "no-cache" : "public, max-age=300")
 }));
 
-app.get("/api/health", (req, res) => res.json({ ok: true, gemini: Boolean(process.env.GEMINI_API_KEY), whatsapp: whatsapp.enabled }));
+app.get("/api/health", (req, res) => res.json({ ok: true, gemini: Boolean(process.env.GEMINI_API_KEY), whatsapp: whatsapp.enabled, voice: Boolean(process.env.GEMINI_API_KEY) }));
 
 const legacyIpLimiter = createRateLimiter({ windowMs: 60_000, max: 60 });
 const deviceIpLimiter = createRateLimiter({ windowMs: 60_000, max: 300 });

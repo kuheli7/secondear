@@ -18,12 +18,12 @@ const WORD = { STOP: "Do not reply.", CAREFUL: "Be careful.", LOOKS_SAFE: "Looks
 const RISK = { STOP: "High risk", CAREFUL: "Use caution", LOOKS_SAFE: "Low risk" };
 
 // Optional modules. The page keeps working without them.
-const stagesMod = await import("./stages.js?v=27").catch(() => null);
-const circleMod = await import("./circle.js?v=27").catch(() => null);
-const guidedMod = await import("./guided.js?v=27").catch(() => null);
-const rulesMod = await import("./rules.js?v=27").catch(() => null);
-const i18nMod = await import("./i18n.js?v=27").catch(() => null);
-const panicMod = await import("./panic.js?v=27").catch(() => null);
+const stagesMod = await import("./stages.js?v=28").catch(() => null);
+const circleMod = await import("./circle.js?v=28").catch(() => null);
+const guidedMod = await import("./guided.js?v=28").catch(() => null);
+const rulesMod = await import("./rules.js?v=28").catch(() => null);
+const i18nMod = await import("./i18n.js?v=28").catch(() => null);
+const panicMod = await import("./panic.js?v=28").catch(() => null);
 const STAGE_ORDER = ["CONTACT", "FEAR", "ISOLATION", "PAYMENT"];
 const stageIndex = k => (stagesMod?.stageIndex ? stagesMod.stageIndex(k) : STAGE_ORDER.indexOf(k));
 const higherStage = (a, b) => (stagesMod?.higherStage ? stagesMod.higherStage(a, b) : (stageIndex(b) > stageIndex(a) ? b : a));
@@ -307,23 +307,178 @@ function renderStages(a) {
 }
 
 // ---------- Read aloud ----------
-function speak(a) {
-  if (!("speechSynthesis" in window) || !a) return;
-  speechSynthesis.cancel();
+const speakButton = $("speak-btn");
+const voiceAudio = typeof Audio === "function" ? new Audio() : null;
+const voiceBlobs = new Map();
+let voiceUrl;
+let voiceRequest;
+let echoTimer;
+let voicesReady;
+
+function setVoiceLoading(loading) {
+  speakButton.classList.toggle("loading", loading);
+  if (loading) speakButton.setAttribute("aria-busy", "true");
+  else speakButton.removeAttribute("aria-busy");
+}
+
+// Live listening ignores our voice and gives the speaker a moment to go quiet.
+function startVoiceEchoGuard() {
+  clearTimeout(echoTimer);
+  state.speaking = true;
+}
+
+function endVoiceEchoGuard() {
+  clearTimeout(echoTimer);
+  echoTimer = setTimeout(() => { state.speaking = false; }, 400);
+}
+
+function stopVoiceAudio() {
+  if (!voiceUrl) return;
+  URL.revokeObjectURL(voiceUrl);
+  voiceUrl = null;
+  voiceAudio.pause();
+  voiceAudio.removeAttribute("src");
+}
+
+if (voiceAudio) {
+  voiceAudio.addEventListener("play", () => {
+    if (!voiceUrl || voiceAudio.paused) return;
+    startVoiceEchoGuard();
+    setVoiceLoading(false);
+  });
+  for (const event of ["ended", "pause", "error"]) {
+    voiceAudio.addEventListener(event, () => {
+      if (voiceUrl && (voiceAudio.paused || voiceAudio.ended || voiceAudio.error)) endVoiceEchoGuard();
+    });
+  }
+
+  const unlockVoiceAudio = () => {
+    if (voiceUrl) return;
+    // Play silence on the tap to unlock the shared player. The CSP allows blob media.
+    const wav = atob("UklGRjQAAABXQVZFZm10IBAAAAABAAEAwF0AAIC7AAACABAAZGF0YRAAAAAAAAAAAAAAAAAAAAAAAAAA");
+    const silentUrl = URL.createObjectURL(new Blob([Uint8Array.from(wav, c => c.charCodeAt(0))], { type: "audio/wav" }));
+    voiceAudio.src = silentUrl;
+    const release = () => {
+      if (voiceAudio.src === silentUrl) {
+        voiceAudio.pause();
+        voiceAudio.removeAttribute("src");
+      }
+      URL.revokeObjectURL(silentUrl);
+    };
+    voiceAudio.play().then(release, release);
+  };
+  document.addEventListener("pointerdown", event => {
+    if (event.pointerType === "mouse") unlockVoiceAudio();
+    // A touch activates the page on release, so unlock on the resulting tap.
+    else document.addEventListener("click", unlockVoiceAudio, { capture: true, once: true });
+  }, { once: true });
+}
+
+async function fetchVoice(body, request) {
+  const timer = setTimeout(() => request.abort(), 7000);
+  try {
+    const res = await fetch("/api/speak", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Device-Id": getDeviceId() },
+      body: JSON.stringify(body),
+      signal: request.signal
+    });
+    if (!res.ok) throw new Error("Voice unavailable");
+    return await res.blob();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function speakWithBrowser(text, locale, request) {
+  const synth = window.speechSynthesis;
+  if (!synth || typeof SpeechSynthesisUtterance !== "function") return;
+  try {
+    let voices = synth.getVoices();
+    if (!voices.length) {
+      voicesReady ||= new Promise(resolve => {
+        const ready = () => {
+          clearTimeout(timer);
+          synth.removeEventListener("voiceschanged", ready);
+          resolve();
+        };
+        const timer = setTimeout(ready, 500);
+        synth.addEventListener("voiceschanged", ready, { once: true });
+      });
+      await voicesReady;
+      voices = synth.getVoices();
+    }
+    if (voiceRequest !== request) return;
+
+    const lang = locale.toLowerCase();
+    const prefix = lang.split("-")[0];
+    const matching = voices.filter(v => v.lang.toLowerCase().split("-")[0] === prefix);
+    const preferred = matching.filter(v => /natural|neural|google|online|premium/i.test(v.name));
+    const candidates = preferred.length ? preferred : matching;
+    const voice = candidates.find(v => v.lang.toLowerCase() === lang) || candidates[0];
+    const sentences = text.match(/[^.!?।]*[.!?।]+["'”’)]*|[^.!?।]+/gu) || [];
+    for (const sentence of sentences) {
+      if (!sentence.trim()) continue;
+      const utterance = new SpeechSynthesisUtterance(sentence.trim());
+      if (voice) utterance.voice = voice;
+      utterance.lang = locale;
+      utterance.rate = 0.95;
+      utterance.pitch = 1;
+      utterance.onstart = () => { if (voiceRequest === request) startVoiceEchoGuard(); };
+      utterance.onend = utterance.onerror = () => { if (voiceRequest === request) endVoiceEchoGuard(); };
+      synth.speak(utterance);
+    }
+  } catch {
+    // Speech synthesis may be unavailable even when its API is present.
+  }
+}
+
+async function speak(a) {
+  if (!a) return;
+  voiceRequest?.abort();
+  const request = new AbortController();
+  voiceRequest = request;
+  stopVoiceAudio();
+  window.speechSynthesis?.cancel();
+  if (state.speaking) endVoiceEchoGuard();
+  setVoiceLoading(false);
+
   const parts = panic.hidden
     ? [$("verdict-word").textContent, a.headline]
     : [$("panic-title").textContent, $("panic-line").textContent];
-  if (panic.hidden && a.verdict !== "LOOKS_SAFE") parts.push("Next, they will ask: " + a.next_move, "Say this: " + a.say_this);
-  const u = new SpeechSynthesisUtterance(parts.join(" "));
-  const loc = speechLocale();
-  const voice = speechSynthesis.getVoices().find(v => v.lang === loc || v.lang.startsWith(loc.slice(0, 2)));
-  if (voice) u.voice = voice;
-  u.lang = loc;
-  u.rate = 0.92;
-  // While SecondEar talks, live listening ignores the mic so it does not transcribe itself.
-  u.onstart = () => { state.speaking = true; };
-  u.onend = u.onerror = () => { setTimeout(() => { state.speaking = false; }, 400); };
-  speechSynthesis.speak(u);
+  if (panic.hidden && a.verdict !== "LOOKS_SAFE") {
+    if (a.next_move) parts.push(`${tr("next_ask_label", "What they will ask next")}: ${a.next_move}`);
+    if (a.say_this) parts.push(`${tr("say_hangup_label", "Say this, then hang up")}: ${a.say_this}`);
+  }
+  const text = parts.filter(Boolean).join(" ").trim();
+  if (!text) return;
+  const lang = currentLang;
+  const locale = speechLocale();
+  const tone = a.verdict === "STOP" ? "urgent" : "calm";
+
+  if (voiceAudio && navigator.onLine) {
+    const key = `${lang}|${tone}|${text}`;
+    setVoiceLoading(true);
+    try {
+      const blob = voiceBlobs.get(key) || await fetchVoice({ text, lang, tone }, request);
+      if (voiceRequest !== request) return;
+      voiceUrl = URL.createObjectURL(blob);
+      voiceAudio.src = voiceUrl;
+      await voiceAudio.play();
+      if (voiceRequest !== request) return;
+      voiceBlobs.delete(key);
+      voiceBlobs.set(key, blob);
+      if (voiceBlobs.size > 5) voiceBlobs.delete(voiceBlobs.keys().next().value);
+      return;
+    } catch {
+      if (voiceRequest !== request) return;
+      stopVoiceAudio();
+      if (state.speaking) endVoiceEchoGuard();
+    } finally {
+      if (voiceRequest === request) setVoiceLoading(false);
+    }
+  }
+  await speakWithBrowser(text, locale, request);
 }
 
 // ---------- Photo ----------
@@ -713,7 +868,7 @@ function hideError() { $("error").hidden = true; }
 
 $("check-btn").addEventListener("click", () => check());
 $("msg").addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) check(); });
-$("speak-btn").addEventListener("click", () => speak(state.lastAnswer));
+speakButton.addEventListener("click", () => speak(state.lastAnswer));
 document.querySelectorAll("[data-sample]").forEach(b => b.addEventListener("click", () => {
   if (state.demo) stopDemo();
   clearPhoto();
