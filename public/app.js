@@ -18,8 +18,9 @@ const WORD = { STOP: "Do not reply.", CAREFUL: "Be careful.", LOOKS_SAFE: "Looks
 const RISK = { STOP: "High risk", CAREFUL: "Use caution", LOOKS_SAFE: "Low risk" };
 
 // Optional modules (stage order, trusted circle). The page keeps working without them.
-const stagesMod = await import("./stages.js?v=21").catch(() => null);
-const circleMod = await import("./circle.js?v=21").catch(() => null);
+const stagesMod = await import("./stages.js?v=22").catch(() => null);
+const circleMod = await import("./circle.js?v=22").catch(() => null);
+const guidedMod = await import("./guided.js?v=22").catch(() => null);
 const STAGE_ORDER = ["CONTACT", "FEAR", "ISOLATION", "PAYMENT"];
 const stageIndex = k => (stagesMod?.stageIndex ? stagesMod.stageIndex(k) : STAGE_ORDER.indexOf(k));
 const higherStage = (a, b) => (stagesMod?.higherStage ? stagesMod.higherStage(a, b) : (stageIndex(b) > stageIndex(a) ? b : a));
@@ -85,13 +86,14 @@ function render(a, { thinking, silent, fromCall, alarmSession }) {
   $("result").hidden = !showResult;
 
   $("verdict").className = `verdict ${a.verdict}${thinking ? " thinking" : ""}`;
-  const word = fromCall && a.verdict === "STOP" ? "End the call." : WORD[a.verdict] || a.verdict;
+  // Guided answers may be about a call or a message, so STOP gets a word that fits both.
+  const word = a.verdict === "STOP" && fromCall ? "End the call." : a.verdict === "STOP" && a.source === "answers" ? "Stop now." : WORD[a.verdict] || a.verdict;
   $("verdict-word").textContent = word;
   $("stop-step").textContent = word;
   $("risk-label").textContent = RISK[a.verdict] || "";
   $("headline").textContent = a.headline;
   $("scam-type").textContent = a.verdict === "LOOKS_SAFE" ? "" : a.scam_type;
-  $("source").textContent = thinking ? "Quick check. Gemini is reading…" : a.source === "gemini" ? "Checked by Gemini" : "Offline check";
+  $("source").textContent = thinking ? "Quick check. Gemini is reading…" : a.source === "gemini" ? "Checked by Gemini" : a.source === "answers" ? "From your 3 answers" : "Offline check";
 
   renderStages(a);
   renderCircle(a);
@@ -523,6 +525,39 @@ document.querySelectorAll("[data-sample]").forEach(b => b.addEventListener("clic
   check();
 }));
 renderCircle(null);
+
+// ---------- Not sure? Answer 3 questions ----------
+if (guidedMod) {
+  $("guided-btn").addEventListener("click", () => {
+    const open = $("guided-form").hidden;
+    $("guided-form").hidden = !open;
+    $("guided-btn").setAttribute("aria-expanded", String(open));
+    if (open) $("guided-form").querySelector("input").focus();
+  });
+  $("guided-form").addEventListener("submit", event => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const answers = Object.fromEntries(guidedMod.QUESTIONS.map(q => [q.key, form.get(q.key)]));
+    if (Object.values(answers).some(v => !v)) {
+      $("guided-error").textContent = "Answer all three questions first. Pick Not sure if you do not know.";
+      $("guided-error").hidden = false;
+      return;
+    }
+    $("guided-error").hidden = true;
+    if (state.demo) stopDemo();
+    // A slower check that started earlier must not replace this answer.
+    state.requestId++;
+    $("check-btn").disabled = false;
+    $("check-btn").textContent = "Check";
+    $("result").setAttribute("aria-busy", "false");
+    state.stage = null;
+    showResult = true;
+    if (!$("result").hidden) reveal($("result"));
+    render({ ...guidedMod.guidedAnswer(answers), source: "answers" }, { thinking: false, silent: false, fromCall: false, alarmSession: null });
+  });
+} else {
+  $("guided-btn").closest(".guided").hidden = true;
+}
 
 // Installed app: a message shared from WhatsApp or SMS arrives as ?text=, and the
 // home-screen shortcut arrives as ?call=1930. Clear the address afterwards so a reload does not repeat it.

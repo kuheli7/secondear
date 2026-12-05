@@ -98,11 +98,29 @@ svg { flex: none; }
 .ex:hover, .btn-quiet:hover { border-color: var(--blue); }
 .demo { display: inline-flex; align-items: center; gap: 12px; margin-top: 26px; padding: 0; border: 0; background: none; color: var(--blue-deep); font-weight: 700; font-size: 18px; text-decoration: underline; text-underline-offset: 4px; }
 .demo i { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--mist); color: var(--blue-deep); }
+/* Not sure? Answer 3 questions */
+.guided { margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--rule); }
+.guided-open { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0; border: 0; background: none; color: var(--blue-deep); font-weight: 700; font-size: 18px; cursor: pointer; }
+.guided-open .chev { transition: transform .2s ease; }
+.guided-open[aria-expanded="true"] .chev { transform: rotate(180deg); }
+.guided-form { margin-top: 10px; padding: 18px 18px 20px; border: 1.5px solid var(--rule-strong); border-radius: 22px; background: var(--card); }
+.guided-intro { margin: 0 0 14px; font-size: 16px; color: var(--muted); }
+.guided fieldset { margin: 0 0 18px; padding: 0; border: 0; min-width: 0; }
+.guided legend { margin-bottom: 10px; padding: 0; font-size: 17px; line-height: 1.4; color: var(--ink); }
+.yn { display: flex; flex-wrap: wrap; gap: 8px; }
+.yn label { position: relative; }
+.yn input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.yn span { display: inline-flex; align-items: center; min-height: 46px; padding: 0 18px; border: 1.5px solid var(--rule-strong); border-radius: 999px; background: var(--card); color: var(--ink); font-size: 16px; cursor: pointer; }
+.yn label:hover span { border-color: var(--blue); }
+.yn input:checked + span { border-color: var(--blue); background: var(--blue); color: #fff; font-weight: 700; }
+.yn input:focus-visible + span { outline: 3px solid var(--blue); outline-offset: 3px; }
+.guided-go { margin-left: 0; }
+.guided .error { margin: 0 0 14px; }
 
 /* Result */
 .res { padding: 48px 0 8px; }
 .res-top { display: grid; grid-template-columns: 1fr auto; gap: 32px; align-items: start; }
-.verdict, .verdict.CHECKING { --risk-ink: var(--ink); --risk-bg: var(--mist); }
+.verdict { --risk-ink: var(--ink); --risk-bg: var(--mist); }
 .verdict.STOP { --risk-ink: var(--red); --risk-bg: #f3e4e1; }
 .verdict.CAREFUL { --risk-ink: #9a6a1f; --risk-bg: #f5ead6; }
 .verdict.LOOKS_SAFE { --risk-ink: #2f6b4f; --risk-bg: #e2efe6; }
@@ -241,7 +259,7 @@ body:has(#result:not([hidden]) .STOP) .masthead { background: #f5e6e3; }
 #result:has(.STOP) { background: linear-gradient(180deg, #f5e6e3, var(--bg) 320px); }
 #result:not([hidden]) ~ .home-guide, .track:has(ol[hidden]) { display: none; }
 .res:not(:has(.STOP)) .steps { display: none; }
-.risk span:empty, .LOOKS_SAFE .risk svg, .CHECKING .risk svg { display: none; }
+.risk span:empty, .LOOKS_SAFE .risk svg { display: none; }
 .res .wrap { overflow-wrap: anywhere; }
 .track li.now + li::after { content: " is next"; }
 .q blockquote::before { content: open-quote; }

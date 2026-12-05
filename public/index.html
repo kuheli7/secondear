@@ -15,13 +15,13 @@
     <meta property="og:image:height" content="630">
     <meta property="og:image:alt" content="SecondEar: Is this a scam? beside an illustration of a grandmother on a phone call.">
     <meta name="twitter:card" content="summary_large_image">
-    <link rel="icon" href="/favicon.svg?v=21" type="image/svg+xml">
+    <link rel="icon" href="/favicon.svg?v=22" type="image/svg+xml">
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel="apple-touch-icon" href="/icon-192.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&amp;family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&amp;display=swap">
-    <link rel="stylesheet" href="/styles.css?v=21">
+    <link rel="stylesheet" href="/styles.css?v=22">
   </head>
   <body>
     <a class="skip" href="#msg">Skip to the message box</a>
@@ -92,6 +92,39 @@
               <button type="button" class="ex" data-sample="safe">Normal message</button>
             </div>
             <button type="button" class="demo" id="demo-btn" aria-pressed="false"><i><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5L8 5.5Z" fill="currentColor"/></svg></i><span id="demo-label">Watch it catch a fake police call</span></button>
+            <!-- For someone with nothing to paste: three plain questions -->
+            <div class="guided">
+              <button type="button" class="guided-open" id="guided-btn" aria-expanded="false" aria-controls="guided-form">Not sure? Answer 3 questions<svg class="chev" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              <form id="guided-form" class="guided-form" hidden novalidate>
+                <p class="guided-intro">Think about the call or message, then answer.</p>
+                <fieldset>
+                  <legend>Are they scaring or rushing you? For example arrest, a blocked account, an accident or a prize that ends today.</legend>
+                  <div class="yn">
+                    <label><input type="radio" name="fear" value="yes"><span>Yes</span></label>
+                    <label><input type="radio" name="fear" value="no"><span>No</span></label>
+                    <label><input type="radio" name="fear" value="unsure"><span>Not sure</span></label>
+                  </div>
+                </fieldset>
+                <fieldset>
+                  <legend>Did they tell you to keep it secret, stay on the call or not tell your family?</legend>
+                  <div class="yn">
+                    <label><input type="radio" name="secret" value="yes"><span>Yes</span></label>
+                    <label><input type="radio" name="secret" value="no"><span>No</span></label>
+                    <label><input type="radio" name="secret" value="unsure"><span>Not sure</span></label>
+                  </div>
+                </fieldset>
+                <fieldset>
+                  <legend>Are they asking you to pay, share a code (OTP or PIN) or install an app?</legend>
+                  <div class="yn">
+                    <label><input type="radio" name="money" value="yes"><span>Yes</span></label>
+                    <label><input type="radio" name="money" value="no"><span>No</span></label>
+                    <label><input type="radio" name="money" value="unsure"><span>Not sure</span></label>
+                  </div>
+                </fieldset>
+                <p id="guided-error" class="error" role="alert" hidden></p>
+                <button type="submit" class="btn-ink guided-go">See what to do</button>
+              </form>
+            </div>
           </div>
         </div>
       </div>
@@ -351,6 +384,6 @@
       </form>
     </dialog>
 
-    <script src="/app.js?v=21" type="module"></script>
+    <script src="/app.js?v=22" type="module"></script>
   </body>
 </html>

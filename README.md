@@ -32,6 +32,7 @@ Scams in India no longer look like scams. A "CBI officer" on video call says you
 9. **A scam guide on the home page.** **How SecondEar helps** (01–03), eight **Scams it catches** cards (each with *They say*, *The truth* and a **Try this example** button), first-hour steps if money was already sent, **Private by design.** facts and a **Questions people ask** FAQ.
 10. **Report it in one tap.** The result links to **cybercrime.gov.in**, **Chakshu on Sanchar Saathi** (to report the fraud number) and **1930**.
 11. **Installs like an app.** Add it to the home screen, then share a suspicious WhatsApp or SMS message straight into SecondEar to check it. Long-press the icon for a **Call 1930** shortcut.
+12. **Not sure? Answer 3 questions.** With nothing to paste, the person answers three Yes / No / Not sure questions (Are they scaring or rushing you? Keeping it secret? Asking for money, a code or an app?) and gets the same result screen. A money or code request is always STOP, and three answers are never enough to say "safe".
 
 ## Challenge alignment
 
@@ -42,7 +43,7 @@ Scams in India no longer look like scams. A "CBI officer" on video call says you
 | Scams listed in the brief | Digital arrest, fake police/CBI, KYC/bank, courier, job/investment, cloned voice of a relative, pressure and urgency, plus SIM-block, call-forwarding codes, UPI collect requests, video-call blackmail and look-alike bank links |
 | Users who are **not tech-savvy, scared and rushed** | Large Source Serif 4 and Atkinson Hyperlegible type, plain verdicts (**End the call.** / **Do not reply.** / **Be careful.** / **Looks OK.**) with risk badges, **Hear it** read-aloud, sticky phone helpline bar, no sign-up |
 | **Build in English** | All UI, prompts, code and docs are in English. Common Hinglish speakerphone phrases are still detected |
-| Security and testing | Server-side key, prompt-injection fencing, safety floor, input limits, rate limit, 62 automated tests in CI |
+| Security and testing | Server-side key, prompt-injection fencing, safety floor, input limits, rate limit, 66 automated tests in CI |
 
 ## Approach and logic (prompting and AI design)
 
@@ -122,7 +123,7 @@ Browser (HTML/CSS/JS, no build)
 npm install
 cp .env.example .env   # then add your Gemini key
 npm start              # http://localhost:8080
-npm test               # 62 tests (node:test)
+npm test               # 66 tests (node:test)
 ```
 
 Without a key, the app still runs using the offline engine.
@@ -147,6 +148,7 @@ public/styles.css        Styles (design tokens at the top)
 public/app.js            Checking, rendering, live listening, demo, family circle
 public/stages.js         The four hook stages, shared by browser and server
 public/circle.js         Trusted family circle: storage, call/SMS/WhatsApp links, code word
+public/guided.js         Not sure? Answer 3 questions: answers to a verdict, never "safe"
 public/hero-grandmother.webp  Hero illustration (AI-generated, 127 KB)
 public/og.png                 Social preview card for the updated UI
 docs/screenshot.png           Desktop home-screen screenshot used in this README
@@ -157,13 +159,14 @@ test/hardening.test.js   Prompt-injection fencing, tricked-model floor, new scam
 test/server.test.js      HTTP routes, security headers, 400/413 errors, rate limiting
 test/links.test.js       Look-alike bank and government links vs official subdomains
 test/requests.test.js    OTP requests hidden behind awareness words, indirect digits, locked YONO, sextortion
-.github/workflows/       CI: npm test on every push
+test/guided.test.js      The 3-question check: money is STOP, never LOOKS_SAFE, answer shape
+.github/workflows/       CI: npm test on every push, then auto-deploy to Cloud Run from main
 ```
 
 ## Tests
 
-`npm test` runs 62 tests with Node's built-in test runner, and GitHub Actions runs them on every push:
+`npm test` runs 66 tests with Node's built-in test runner, and GitHub Actions runs them on every push:
 
 - **Detection (16):** digital arrest, OTP requests vs a genuine bank OTP SMS, jobs, a safe family message, output normalising, the safety floor, input validation, the rate limiter, the Gemini success path, the offline fallback and prompt-injection wrapping.
 - **Hardening (11):** a tricked model's advice is fully replaced, family news stays safe, an OTP request after a "do not share" line, new Indian scam scripts, bank awareness SMS, `<content>` fencing, hedged requests and offline screenshot fallback.
-- **Look-alike links (4)**, **indirect & hidden OTP/blackmail checks (5)**, **stages (8)**, **family circle (7)** and **HTTP server (7):** health, security headers, instant verdict with stage, 400 and 413 errors, and the rate limit.
+- **Look-alike links (4)**, **indirect & hidden OTP/blackmail checks (5)**, **stages (8)**, **3-question check (4)**, **family circle (7)** and **HTTP server (7):** health, security headers, instant verdict with stage, 400 and 413 errors, and the rate limit.
