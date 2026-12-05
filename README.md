@@ -13,6 +13,8 @@ Scams in India no longer look like scams. A "CBI officer" on video call says you
 
 ## What SecondEar does
 
+**Try the demo first:** tap **Watch it catch a scam call** on the live app. A scripted fake "CBI" call streams in line by line, and the verdict climbs from CAREFUL to STOP while the call is still going. No microphone needed.
+
 1. **Paste, screenshot or listen.** Paste the SMS or WhatsApp message, upload a screenshot, or tap **Listen to a call**, put the call on speaker, and SecondEar transcribes it live in the browser.
 2. **Instant verdict.** A big **STOP / CAREFUL / LOOKS OK** appears in under a second from an offline red-flag engine, then Gemini refines it with a deeper reading.
 3. **What they will ask you next.** Scam calls follow scripts. SecondEar predicts the scammer's next demand (for example "move your savings to a safe RBI account") so the victim is prepared before the pressure comes.
@@ -23,7 +25,7 @@ Scams in India no longer look like scams. A "CBI officer" on video call says you
 
 ## Built for people who are not tech-savvy
 
-- Large text (19px base), high contrast, one clear action per screen, buttons at least 52px tall.
+- Atkinson Hyperlegible typeface (designed by the Braille Institute for low-vision readers), large text (19px base), high contrast, one clear action per screen, buttons at least 52px tall.
 - Plain words, no jargon, no blame.
 - Full keyboard support, a skip link, visible focus rings, `aria-live` results, a labelled risk meter, and `prefers-reduced-motion` support.
 - Works on a phone. No sign-up and no install.

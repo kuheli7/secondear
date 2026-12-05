@@ -76,7 +76,7 @@ function render(a, { thinking, silent }) {
   const src = $("source");
   src.className = thinking ? "source thinking" : "source";
   src.textContent = thinking
-    ? "Instant check · Gemini is looking deeper…"
+    ? "Instant check. Gemini is looking deeper…"
     : a.source === "gemini" ? "Checked by Gemini AI" : "Offline safety check";
 
   // A normal message does not need "what they will ask next" or "hang up" advice.
@@ -216,8 +216,66 @@ function stopListening() {
 
 $("listen-btn").addEventListener("click", () => {
   state.warned = false;
+  if (state.demo) stopDemo();
   state.listening ? stopListening() : startListening();
 });
+
+// ---------- Demo: a scripted digital-arrest call, streamed line by line ----------
+// Shows the live-call mode without a microphone: the verdict climbs as the script unfolds.
+const DEMO_CALL = [
+  "Hello, am I speaking with Mr. Rao?",
+  "This is Inspector Vikram Singh from the Mumbai Cyber Crime branch.",
+  "A FedEx parcel booked with your Aadhaar was seized by customs. It had five fake passports and MDMA drugs.",
+  "An FIR has been registered against you for money laundering.",
+  "You are now under digital arrest. Do not disconnect this video call.",
+  "This is a confidential investigation. Do not tell your family or your bank.",
+  "To prove you are innocent, transfer your savings to an RBI verification account today."
+];
+const DEMO_CHECK_AFTER = new Set([2, 3, 5, 7]);
+let demoTimer = null;
+
+function stopDemo() {
+  clearTimeout(demoTimer);
+  state.demo = false;
+  $("demo-btn").setAttribute("aria-pressed", "false");
+  $("demo-label").textContent = "Watch it catch a scam call";
+  $("live").hidden = true;
+}
+
+function runDemo() {
+  if (state.demo) return stopDemo();
+  if (state.listening) stopListening();
+  state.demo = true;
+  state.warned = false;
+  $("demo-btn").setAttribute("aria-pressed", "true");
+  $("demo-label").textContent = "Stop the demo";
+  $("msg").value = "";
+  $("result").hidden = true;
+  $("live").hidden = false;
+  $("live-status").textContent = "Demo call. A fake officer is talking…";
+  $("check").scrollIntoView({ behavior: "smooth", block: "start" });
+
+  let i = 0;
+  const next = () => {
+    if (!state.demo) return;
+    $("msg").value += (i ? "\n" : "") + "Caller: " + DEMO_CALL[i];
+    $("msg").scrollTop = $("msg").scrollHeight;
+    i += 1;
+    if (DEMO_CHECK_AFTER.has(i)) {
+      check({ mode: "call", silent: true }).then(() => {
+        const a = state.lastAnswer;
+        if (state.demo && a?.verdict === "STOP" && !state.warned) {
+          state.warned = true;
+          $("live-status").textContent = "SecondEar caught it. This is a scam.";
+          speak(a);
+        }
+      });
+    }
+    demoTimer = i < DEMO_CALL.length ? setTimeout(next, 2600) : setTimeout(stopDemo, 2000);
+  };
+  next();
+}
+$("demo-btn").addEventListener("click", runDemo);
 
 // ---------- Trusted person ----------
 function loadTrusted() {
