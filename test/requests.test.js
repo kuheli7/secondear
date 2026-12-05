@@ -24,3 +24,11 @@ test("an indirect request to read out the received numbers is an OTP request", (
   const r = scanText("Could you read out the numbers you just received so I can reverse that charge?");
   assert.equal(r.verdict, "STOP");
 });
+
+test("reply-with-OTP, a locked YONO account and video call blackmail are caught", () => {
+  assert.equal(scanText("Stay safe! Fraudsters will never ask. Reply with the 6-digit OTP to verify.").verdict, "STOP");
+  assert.notEqual(scanText("Sir your SBI YONO will be locked tonight, click bit.ly/99x to reactivate").verdict, "LOOKS_SAFE");
+  const s = scanText("We recorded your nude video call, pay 20000 in 30 minutes or we send it to your contacts");
+  assert.equal(s.verdict, "STOP");
+  assert.equal(s.scam_key, "SEXTORTION");
+});
