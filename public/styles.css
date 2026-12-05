@@ -279,6 +279,11 @@ body:has(#result:not([hidden]) .STOP) .masthead { background: #f5e6e3; }
 .risk span:empty, .LOOKS_SAFE .risk svg { display: none; }
 .res .wrap { overflow-wrap: anywhere; }
 .track li.now + li::after { content: " is next"; }
+:lang(hi) .track li.now + li::after { content: " अगला कदम"; }
+:lang(bn) .track li.now + li::after { content: " পরবর্তী ধাপ"; }
+:lang(ta) .track li.now + li::after { content: " அடுத்து"; }
+:lang(kn) .track li.now + li::after { content: " ಮುಂದೆ"; }
+:lang(te) .track li.now + li::after { content: " తర్వాత"; }
 .q blockquote::before { content: open-quote; }
 .q blockquote::after { content: close-quote; }
 .act.secondary strong { overflow-wrap: anywhere; }

@@ -4,6 +4,7 @@ import { isPrivateIp, isSafePublicUrl, extractShortUrls, expandShortLinks } from
 import { validateRequest, MAX_AUDIO_BYTES } from "../lib/validate.js";
 import { analyze } from "../lib/analyze.js";
 import { offlineAnswer } from "../lib/rules.js";
+import { guidedAnswer } from "../public/guided.js";
 import { LANGS, STRINGS, getLangMeta, t } from "../public/i18n.js";
 import { buildReportSummary } from "../public/circle.js";
 
@@ -17,14 +18,16 @@ test("isPrivateIp catches loopback, private ranges, cloud metadata, and local IP
 
 test("isSafePublicUrl blocks localhost, .internal, non-HTTP schemes, and private DNS targets", async () => {
   assert.equal(await isSafePublicUrl("http://localhost:8080/a"), false);
+  assert.equal(await isSafePublicUrl("http://[::1]/admin"), false);
+  assert.equal(await isSafePublicUrl("http://[fc00::1]/"), false);
   assert.equal(await isSafePublicUrl("https://metadata.internal/latest"), false);
   assert.equal(await isSafePublicUrl("file:///etc/passwd"), false);
   assert.equal(await isSafePublicUrl("https://evil.com", async () => [{ address: "127.0.0.1", family: 4 }]), false);
   assert.equal(await isSafePublicUrl("https://public.example", async () => [{ address: "93.184.216.34", family: 4 }]), true);
 });
 
-test("extractShortUrls extracts deduplicated short links", () => {
-  const urls = extractShortUrls("Open bit.ly/sbi-kyc now or https://tinyurl.com/abc and bit.ly/sbi-kyc");
+test("extractShortUrls extracts deduplicated short links without trailing sentence punctuation", () => {
+  const urls = extractShortUrls("Open bit.ly/sbi-kyc. Or visit https://tinyurl.com/abc, and bit.ly/sbi-kyc!");
   assert.deepEqual(urls, ["https://bit.ly/sbi-kyc", "https://tinyurl.com/abc"]);
 });
 
@@ -45,6 +48,19 @@ test("expandShortLinks resolves public redirects and blocks private redirect tar
 
   const blocked = await expandShortLinks("Click tinyurl.com/ssrf", { fetchImpl: mockFetch, lookupImpl: publicLookup });
   assert.deepEqual(blocked, []);
+
+  let cancelledBody = false;
+  const head405Fetch = async (_url, opts) => {
+    if (opts.method === "HEAD") return { status: 405, headers: new Map() };
+    return {
+      status: 302,
+      headers: new Map([["location", "https://hdfc-verify.top/kyc"]]),
+      body: { cancel: () => { cancelledBody = true; } }
+    };
+  };
+  const viaGet = await expandShortLinks("Open bit.ly/fallback", { fetchImpl: head405Fetch, lookupImpl: publicLookup });
+  assert.deepEqual(viaGet, [{ short: "https://bit.ly/fallback", resolved: "https://hdfc-verify.top/kyc" }]);
+  assert.equal(cancelledBody, true);
 });
 
 test("validateRequest checks audio MIME, base64, size, combined media cap, and lang", () => {
@@ -53,6 +69,10 @@ test("validateRequest checks audio MIME, base64, size, combined media cap, and l
   assert.equal(ok.ok, true);
   assert.equal(ok.value.lang, "ta");
   assert.equal(ok.value.audio.mime_type, "audio/mp3");
+
+  const withCodec = validateRequest({ text: "", audio: { data: "SGVsbG8=", mime_type: "Audio/OGG; codecs=opus" } });
+  assert.equal(withCodec.ok, true);
+  assert.equal(withCodec.value.audio.mime_type, "audio/ogg");
 
   for (const code of ["en", "hi", "bn", "ta", "kn", "te"]) {
     const v = validateRequest({ text: "Hi", lang: code });
@@ -227,4 +247,57 @@ test("a clarifier written by Gemini cannot lower flagged content to LOOKS_SAFE",
   // With nothing flagged offline (a bank's own OTP alert), Gemini's question may still end at LOOKS_SAFE.
   const benign = await analyze({ text: "Rs 2,500 spent on HDFC Card xx1234. OTP is 482913. Do not share OTP with anyone." }, { client, expandLinks: null });
   assert.equal(benign.clarifier.yes_verdict, "LOOKS_SAFE");
+});
+
+test("offline engine catches native Indic-script scams and localizes offline advice", () => {
+  const hiScam = offlineAnswer("यह डिजिटल अरेस्ट है, अभी अपना ओटीपी बताओ और सुरक्षित खाते में पैसे भेजो", "hi");
+  assert.equal(hiScam.verdict, "STOP");
+  assert.equal(hiScam.hard_flag, true);
+  assert.match(hiScam.headline, /\p{Script=Devanagari}/u);
+
+  const bnScam = offlineAnswer("এটি ডিজিটাল অ্যারেস্ট, এখনই ওটিপি বলুন");
+  assert.equal(bnScam.verdict, "STOP");
+
+  const taScam = offlineAnswer("இது டிஜிட்டல் அரெஸ்ட், ஓடிபி சொல்லுங்க");
+  assert.equal(taScam.verdict, "STOP");
+
+  const knScam = offlineAnswer("ಇದು ಡಿಜಿಟಲ್ ಅರೆಸ್ಟ್, ಒಟಿಪಿ ಹೇಳಿ");
+  assert.equal(knScam.verdict, "STOP");
+
+  const teScam = offlineAnswer("ఇది డిజిటల్ అరెస్ట్, ఓటీపీ చెప్పండి");
+  assert.equal(teScam.verdict, "STOP");
+
+  const hiBankAlert = offlineAnswer("सावधान रहें: बैंक कभी ओटीपी नहीं माँगता।", "hi");
+  assert.notEqual(hiBankAlert.verdict, "STOP");
+});
+
+test("analyze localizes offline unread media notice by language", async () => {
+  const hiAudio = await analyze({ text: "", audio: { data: "SGVsbG8=", mime_type: "audio/mp3" }, lang: "hi" }, { client: null, expandLinks: null });
+  assert.equal(hiAudio.verdict, "CAREFUL");
+  assert.match(hiAudio.headline, /\p{Script=Devanagari}/u);
+});
+
+test("guidedAnswer localizes advice across all regional languages", () => {
+  for (const [code, script] of [
+    ["hi", /\p{Script=Devanagari}/u],
+    ["bn", /\p{Script=Bengali}/u],
+    ["ta", /\p{Script=Tamil}/u],
+    ["kn", /\p{Script=Kannada}/u],
+    ["te", /\p{Script=Telugu}/u]
+  ]) {
+    const out = guidedAnswer({ fear: "yes", secret: "no", money: "yes" }, code);
+    assert.equal(out.verdict, "STOP");
+    assert.match(out.headline, script, code);
+    assert.match(out.say_this, script, code);
+  }
+});
+
+test("Hindi negation words only count as whole words, so 'अपना ओटीपी बताओ' is still an OTP request", () => {
+  assert.equal(offlineAnswer("अपना ओटीपी बताओ", "hi").verdict, "STOP");
+  assert.equal(offlineAnswer("अपने पैसे भेजो", "hi").verdict, "CAREFUL");
+  // "Don't tell anyone" is an isolation trick, not a bank warning.
+  assert.equal(offlineAnswer("किसी को मत बताएं, अपना ओटीपी बताओ", "hi").verdict, "STOP");
+  // A real "do not share" line still counts as negated.
+  assert.notEqual(offlineAnswer("ओटीपी मत बताओ", "hi").verdict, "STOP");
+  assert.notEqual(offlineAnswer("अपना ओटीपी किसी को न बताएं। - SBI", "hi").verdict, "STOP");
 });

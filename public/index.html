@@ -15,13 +15,13 @@
     <meta property="og:image:height" content="630">
     <meta property="og:image:alt" content="SecondEar: Is this a scam? beside an illustration of a grandmother on a phone call.">
     <meta name="twitter:card" content="summary_large_image">
-    <link rel="icon" href="/favicon.svg?v=28" type="image/svg+xml">
+    <link rel="icon" href="/favicon.svg?v=29" type="image/svg+xml">
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel="apple-touch-icon" href="/icon-192.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&amp;family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&amp;display=swap">
-    <link rel="stylesheet" href="/styles.css?v=28">
+    <link rel="stylesheet" href="/styles.css?v=29">
   </head>
   <body>
     <a class="skip" href="#msg">Skip to the message box</a>
@@ -122,33 +122,33 @@
             <div class="guided">
               <button type="button" class="guided-open" id="guided-btn" aria-expanded="false" aria-controls="guided-form"><span data-i18n="guided_btn">Not sure? Answer 3 questions</span><svg class="chev" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
               <form id="guided-form" class="guided-form" hidden novalidate>
-                <p class="guided-intro">Think about the call or message, then answer.</p>
+                <p class="guided-intro" data-i18n="guided_intro">Think about the call or message, then answer.</p>
                 <fieldset>
-                  <legend>Are they scaring or rushing you? For example arrest, a blocked account, an accident or a prize that ends today.</legend>
+                  <legend data-i18n="guided_q1">Are they scaring or rushing you? For example arrest, a blocked account, an accident or a prize that ends today.</legend>
                   <div class="yn">
-                    <label><input type="radio" name="fear" value="yes"><span>Yes</span></label>
-                    <label><input type="radio" name="fear" value="no"><span>No</span></label>
-                    <label><input type="radio" name="fear" value="unsure"><span>Not sure</span></label>
+                    <label><input type="radio" name="fear" value="yes"><span data-i18n="guided_yes">Yes</span></label>
+                    <label><input type="radio" name="fear" value="no"><span data-i18n="guided_no">No</span></label>
+                    <label><input type="radio" name="fear" value="unsure"><span data-i18n="guided_unsure">Not sure</span></label>
                   </div>
                 </fieldset>
                 <fieldset>
-                  <legend>Did they tell you to keep it secret, stay on the call or not tell your family?</legend>
+                  <legend data-i18n="guided_q2">Did they tell you to keep it secret, stay on the call or not tell your family?</legend>
                   <div class="yn">
-                    <label><input type="radio" name="secret" value="yes"><span>Yes</span></label>
-                    <label><input type="radio" name="secret" value="no"><span>No</span></label>
-                    <label><input type="radio" name="secret" value="unsure"><span>Not sure</span></label>
+                    <label><input type="radio" name="secret" value="yes"><span data-i18n="guided_yes">Yes</span></label>
+                    <label><input type="radio" name="secret" value="no"><span data-i18n="guided_no">No</span></label>
+                    <label><input type="radio" name="secret" value="unsure"><span data-i18n="guided_unsure">Not sure</span></label>
                   </div>
                 </fieldset>
                 <fieldset>
-                  <legend>Are they asking you to pay, share a code (OTP or PIN) or install an app?</legend>
+                  <legend data-i18n="guided_q3">Are they asking you to pay, share a code (OTP or PIN) or install an app?</legend>
                   <div class="yn">
-                    <label><input type="radio" name="money" value="yes"><span>Yes</span></label>
-                    <label><input type="radio" name="money" value="no"><span>No</span></label>
-                    <label><input type="radio" name="money" value="unsure"><span>Not sure</span></label>
+                    <label><input type="radio" name="money" value="yes"><span data-i18n="guided_yes">Yes</span></label>
+                    <label><input type="radio" name="money" value="no"><span data-i18n="guided_no">No</span></label>
+                    <label><input type="radio" name="money" value="unsure"><span data-i18n="guided_unsure">Not sure</span></label>
                   </div>
                 </fieldset>
                 <p id="guided-error" class="error" role="alert" hidden></p>
-                <button type="submit" class="btn-ink guided-go">See what to do</button>
+                <button type="submit" class="btn-ink guided-go" data-i18n="guided_submit">See what to do</button>
               </form>
             </div>
           </div>
@@ -169,12 +169,12 @@
               </div>
             </div>
             <div class="track">
-              <p>How far the scam has got</p>
+              <p data-i18n="stage_track">How far the scam has got</p>
               <ol id="stages" class="stages" aria-label="How far the scam has got" hidden>
-                <li data-stage="CONTACT">Contact</li>
-                <li data-stage="FEAR">Fear</li>
-                <li data-stage="ISOLATION">Cut off</li>
-                <li data-stage="PAYMENT">Payment</li>
+                <li data-stage="CONTACT" data-i18n="stage_contact">Contact</li>
+                <li data-stage="FEAR" data-i18n="stage_fear">Fear</li>
+                <li data-stage="ISOLATION" data-i18n="stage_isolation">Cut off</li>
+                <li data-stage="PAYMENT" data-i18n="stage_payment">Payment</li>
               </ol>
             </div>
           </div>
@@ -219,22 +219,22 @@
 
           <ol class="steps" aria-label="What to do, in order">
             <li><b aria-hidden="true">01</b><span id="stop-step"></span></li>
-            <li><b aria-hidden="true">02</b>Do not move money or share an OTP</li>
-            <li><b aria-hidden="true">03</b>Already paid? Call 1930 and your bank now</li>
+            <li><b aria-hidden="true">02</b><span data-i18n="step_02">Do not move money or share an OTP</span></li>
+            <li><b aria-hidden="true">03</b><span data-i18n="step_03">Already paid? Call 1930 and your bank now</span></li>
           </ol>
           <div class="folds">
             <details class="fold">
-              <summary><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="#44618a" stroke-width="1.8"/><path d="M12 10.5v6" stroke="#44618a" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="7.5" r="1.2" fill="#44618a"/></svg>Why this verdict<svg class="chev" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+              <summary><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="#44618a" stroke-width="1.8"/><path d="M12 10.5v6" stroke="#44618a" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="7.5" r="1.2" fill="#44618a"/></svg><span data-i18n="why_verdict">Why this verdict</span><svg class="chev" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
               <ul id="flags" class="flags"></ul>
             </details>
             <details class="fold" id="todo">
-              <summary><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3Zm-2.5 15h5v1.5a1.5 1.5 0 0 1-1.5 1.5h-2a1.5 1.5 0 0 1-1.5-1.5V18Z" fill="none" stroke="#44618a" stroke-width="1.8" stroke-linejoin="round"/></svg>What to do next<svg class="chev" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+              <summary><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3Zm-2.5 15h5v1.5a1.5 1.5 0 0 1-1.5 1.5h-2a1.5 1.5 0 0 1-1.5-1.5V18Z" fill="none" stroke="#44618a" stroke-width="1.8" stroke-linejoin="round"/></svg><span data-i18n="what_next">What to do next</span><svg class="chev" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
               <ol id="steps" class="action-list"></ol>
               <p id="never" class="never"></p>
               <p class="report"><a href="https://cybercrime.gov.in" target="_blank" rel="noopener noreferrer">Report it on cybercrime.gov.in</a></p>
             </details>
             <details class="fold" id="paid" hidden>
-              <summary>Already paid or shared a code?<svg class="chev" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+              <summary><span data-i18n="already_paid">Already paid or shared a code?</span><svg class="chev" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
               <ol class="action-list">
                 <li><a href="tel:1930">Call 1930</a> now. The first hour matters most.</li>
                 <li>Call your bank on the number on your card. Ask them to block your card, account and UPI.</li>
@@ -430,6 +430,6 @@
         <button id="panic-why" type="button" data-i18n="panic_why">Why?</button>
       </div>
     </div>
-    <script src="/app.js?v=28" type="module"></script>
+    <script src="/app.js?v=29" type="module"></script>
   </body>
 </html>

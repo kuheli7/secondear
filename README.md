@@ -48,7 +48,7 @@ Scams in India no longer look like scams. A "CBI officer" on video call says you
 | Scams listed in the brief | Digital arrest, fake police/CBI, KYC/bank, courier, job/investment, cloned voice of a relative, pressure and urgency, plus SIM-block, call-forwarding codes, UPI collect requests, video-call blackmail and look-alike bank links |
 | Users who are **not tech-savvy, scared and rushed** | Large Source Serif 4 and Atkinson Hyperlegible type, plain verdicts (**End the call.** / **Do not reply.** / **Be careful.** / **Looks OK.**) with risk badges, **Hear it** read-aloud, prominent Android Share → SecondEar callout, sticky phone helpline bar, no sign-up |
 | **Build in English + Vernacular Reach** | Default UI, prompts, code and docs are in English, with a top-bar selector for **English (`EN`)**, **Hindi (`हिन्दी`)**, **Bengali (`বাংলা`)**, **Tamil (`தமிழ்`)**, **Kannada (`ಕನ್ನಡ`)**, and **Telugu (`తెలుగు`)**, plus Hinglish scam detection |
-| Security and testing | Server-side key, prompt-injection fencing, SSRF-safe link expansion, safety floor, input limits, rate limit, 124 automated tests in CI (`npm test`) and a 20-case golden eval (`npm run eval`) |
+| Security and testing | Server-side key, prompt-injection fencing, SSRF-safe link expansion, safety floor, input limits, rate limit, 128 automated tests in CI (`npm test`) and a 20-case golden eval (`npm run eval`) |
 
 ## Approach and logic (prompting and AI design)
 
@@ -134,7 +134,7 @@ Browser (HTML/CSS/JS, no build)
 npm install
 cp .env.example .env   # then add your Gemini key
 npm start              # http://localhost:8080
-npm test               # 124 tests (node:test)
+npm test               # 128 tests (node:test)
 npm run eval           # 20-case golden benchmark (add `-- --live` for Gemini)
 ```
 
@@ -166,13 +166,17 @@ server.js                Express app, security headers, routes
 lib/analyze.js           System prompt, Gemini call, AbortController hedging, fallback, stage merge
 lib/rules.js             Re-exports shared offline red-flag engine (`public/rules.js`)
 lib/schema.js            JSON schema (incl. clarifier & extracted_text), normaliser, safety floor
-lib/urlcheck.js          SSRF-safe short-link expander for `bit.ly`, `tinyurl.com`, `t.co`, etc.
-lib/validate.js          Input validation (text, image, audio, language) and rate limiter
+lib/speech.js            Gemini TTS (`gemini-3.8-flash-lite-tts`) WAV handler, LRU cache, device limits
+lib/urlcheck.js          SSRF-safe short-link expander (`HEAD` + `GET` fallback) for `bit.ly`, `tinyurl.com`, `t.co`, etc.
+lib/validate.js          Input validation (text, image, audio, language), `X-Device-Id`, rate limiter
+lib/whatsapp.js          Optional WhatsApp Cloud API bot webhook (HMAC check, media download, localized replies)
+playwright.config.js     Mobile viewport (`390x844`) Playwright E2E config
 public/index.html        Page
 public/styles.css        Styles (design tokens at the top)
-public/app.js            Checking, offline fallback, audio upload, i18n, clarifiers, report copy, install prompt, demo
-public/rules.js          Shared offline red-flag engine, scam stages, playbook, and CAREFUL clarifiers
+public/app.js            Checking, offline fallback, audio upload, panic UI, i18n, clarifiers, report copy, demo
+public/rules.js          Shared offline red-flag engine (English, Hinglish + 5 Indic scripts), stages, playbook
 public/i18n.js           UI translations and speech locales for en, hi, bn, ta, kn, te
+public/panic.js          Panic-mode opening logic (1-tap Call 1930 / family trigger rules)
 public/sw.js             Service Worker caching app shell for offline checks & Android share target
 public/stages.js         The four hook stages, shared by browser and server
 public/circle.js         Trusted family circle: storage, call/SMS/WhatsApp links, code word, 1930 summary
@@ -181,26 +185,30 @@ public/hero-grandmother.webp  Hero illustration (AI-generated, 127 KB)
 public/og.png                 Social preview card for the updated UI
 docs/screenshot.png           Desktop home-screen screenshot used in this README
 docs/demo.gif                 Live recording of the scripted fake CBI call catching a scam
+e2e/app.spec.js               6 Playwright E2E phone-viewport browser tests
 eval/bench.js                 20-case offline & live Gemini golden benchmark
 test/secondear.test.js   Detection, normalising, safety floor, validation, rate limit, Gemini paths
 test/stage.test.js       Stage order, demo stages, stage merge, screenshot safety floor
 test/circle.test.js      Family circle storage, links and code word
 test/hardening.test.js   Prompt-injection fencing, tricked-model floor, new scam scripts, hedged requests, offline screenshots
-test/server.test.js      HTTP routes, security headers, 400/413 errors, rate limiting
+test/server.test.js      HTTP routes, security headers, 400/413 errors, per-device & IP rate limiting
 test/links.test.js       Look-alike bank and government links vs official subdomains
 test/requests.test.js    OTP requests hidden behind awareness words, indirect digits, locked YONO, sextortion
 test/guided.test.js      The 3-question check: money is STOP, never LOOKS_SAFE, answer shape
-test/features.test.js    Short-link SSRF guards, audio/lang validation, audio floor, clarifiers, i18n, 1930 summary
-.github/workflows/       CI: npm test on every push, then auto-deploy to Cloud Run from main
+test/panic.test.js       Panic mode trigger conditions (`shouldPanic`)
+test/speech.test.js      Gemini TTS endpoint, WAV headers, cache eviction, rate limits, private logs
+test/whatsapp.test.js    WhatsApp webhook HMAC verification, language memory, media caps, reply formatting
+test/features.test.js    Short-link SSRF + GET fallback, Indic rules, audio/lang validation, clarifiers, i18n, 1930 summary
+.github/workflows/       CI: npm test & Playwright E2E on every push, then auto-deploy + live probe
 ```
 
 ## Tests
 
-`npm test` runs 124 tests with Node's built-in test runner, and GitHub Actions runs them on every push:
+`npm test` runs 128 tests with Node's built-in test runner, and GitHub Actions runs them on every push:
 
 - **Detection (16):** digital arrest, OTP requests vs a genuine bank OTP SMS, jobs, a safe family message, output normalising, the safety floor, input validation, the rate limiter, the Gemini success path, the offline fallback and prompt-injection wrapping.
 - **Hardening (11):** a tricked model's advice is fully replaced, family news stays safe, an OTP request after a "do not share" line, new Indian scam scripts, bank awareness SMS, `<content>` fencing, hedged requests and offline screenshot fallback.
-- **New capabilities (11):** a Gemini-written Yes/No question cannot lower flagged content to safe, SSRF-safe short-link expansion (`isPrivateIp`, DNS/redirect guards), audio MIME/base64/size/combined-cap & `lang` validation, Gemini audio `extracted_text` safety floor & `AbortController` signal wiring, expanded-link scanning, `CAREFUL` clarifiers, complete `en`/`hi`/`bn`/`ta`/`kn`/`te` translations, and `1930` incident report summary formatting.
+- **New capabilities (15):** a Gemini-written Yes/No question cannot lower flagged content to safe, native Indic-script offline detection across 5 regional scripts, SSRF-safe short-link expansion (`HEAD` + `GET` fallback, `isPrivateIp`, bracketed IPv6 & DNS/redirect guards), audio MIME/codec/base64/size/combined-cap & `lang` validation, Gemini audio `extracted_text` safety floor & `AbortController` signal wiring, expanded-link scanning, `CAREFUL` clarifiers, complete `en`/`hi`/`bn`/`ta`/`kn`/`te` translations, localized 3-question/offline fallback, and `1930` incident report summary formatting.
 - **Look-alike links (4)**, **indirect & hidden OTP/blackmail checks (8)**, **stages (8)**, **3-question check (4)**, **family circle (8)**, **panic mode (6)**, **WhatsApp (24)** and **HTTP server (11)**.
 - **Speech (13)** covers WAV responses, Gemini configuration, sentence pauses, input limits, caching, rate limits, failure responses, and logging that omits the transcript.
 

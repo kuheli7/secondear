@@ -18,12 +18,12 @@ const WORD = { STOP: "Do not reply.", CAREFUL: "Be careful.", LOOKS_SAFE: "Looks
 const RISK = { STOP: "High risk", CAREFUL: "Use caution", LOOKS_SAFE: "Low risk" };
 
 // Optional modules. The page keeps working without them.
-const stagesMod = await import("./stages.js?v=28").catch(() => null);
-const circleMod = await import("./circle.js?v=28").catch(() => null);
-const guidedMod = await import("./guided.js?v=28").catch(() => null);
-const rulesMod = await import("./rules.js?v=28").catch(() => null);
-const i18nMod = await import("./i18n.js?v=28").catch(() => null);
-const panicMod = await import("./panic.js?v=28").catch(() => null);
+const stagesMod = await import("./stages.js?v=29").catch(() => null);
+const circleMod = await import("./circle.js?v=29").catch(() => null);
+const guidedMod = await import("./guided.js?v=29").catch(() => null);
+const rulesMod = await import("./rules.js?v=29").catch(() => null);
+const i18nMod = await import("./i18n.js?v=29").catch(() => null);
+const panicMod = await import("./panic.js?v=29").catch(() => null);
 const STAGE_ORDER = ["CONTACT", "FEAR", "ISOLATION", "PAYMENT"];
 const stageIndex = k => (stagesMod?.stageIndex ? stagesMod.stageIndex(k) : STAGE_ORDER.indexOf(k));
 const higherStage = (a, b) => (stagesMod?.higherStage ? stagesMod.higherStage(a, b) : (stageIndex(b) > stageIndex(a) ? b : a));
@@ -85,7 +85,7 @@ async function check({
   // The instant check reads text only, so skip it when a screenshot or audio clip is attached.
   if (text && !state.image && !state.audio) {
     postJSON("/api/quick", { text, mode, lang: currentLang })
-      .catch(() => (rulesMod ? { ...rulesMod.offlineAnswer(text), source: "offline", model: null } : null))
+      .catch(() => (rulesMod ? { ...rulesMod.offlineAnswer(text, currentLang), source: "offline", model: null } : null))
       .then(a => { if (a && id === state.requestId && !state.gotDeep) render(a, { thinking: true, silent, fromCall, alarmSession }); });
   }
 
@@ -98,11 +98,11 @@ async function check({
     if (id === state.requestId) {
       if (text && rulesMod && (!navigator.onLine || /failed to fetch|networkerror|load failed/i.test(String(err?.message)))) {
         state.gotDeep = true;
-        render({ ...rulesMod.offlineAnswer(text), source: "offline", model: null }, { thinking: false, silent, fromCall, alarmSession });
+        render({ ...rulesMod.offlineAnswer(text, currentLang), source: "offline", model: null }, { thinking: false, silent, fromCall, alarmSession });
       } else {
         showError(err.message);
         $("verdict").classList.remove("thinking");
-        $("source").textContent = "Offline check";
+        $("source").textContent = tr("src_offline", "Offline check");
       }
     }
   } finally {
@@ -182,7 +182,13 @@ function render(a, { thinking, silent, fromCall, alarmSession }) {
   $("risk-label").textContent = riskText(a.verdict);
   $("headline").textContent = a.headline;
   $("scam-type").textContent = a.verdict === "LOOKS_SAFE" ? "" : a.scam_type;
-  $("source").textContent = thinking ? "Quick check. Gemini is reading…" : a.source === "gemini" ? "Checked by Gemini" : a.source === "answers" ? "From your 3 answers" : "Offline check";
+  $("source").textContent = thinking
+    ? tr("src_quick", "Quick check. Gemini is reading…")
+    : a.source === "gemini"
+      ? tr("src_gemini", "Checked by Gemini")
+      : a.source === "answers"
+        ? tr("src_answers", "From your 3 answers")
+        : tr("src_offline", "Offline check");
 
   renderStages(a);
   renderCircle(a);
@@ -200,7 +206,7 @@ function render(a, { thinking, silent, fromCall, alarmSession }) {
   flags.replaceChildren();
   if (!a.red_flags.length) {
     const li = document.createElement("li");
-    li.textContent = "No warning words found.";
+    li.textContent = tr("no_flags", "No warning words found.");
     flags.append(li);
   }
   for (const f of a.red_flags) {
@@ -447,10 +453,11 @@ async function speak(a) {
     ? [$("verdict-word").textContent, a.headline]
     : [$("panic-title").textContent, $("panic-line").textContent];
   if (panic.hidden && a.verdict !== "LOOKS_SAFE") {
-    if (a.next_move) parts.push(`${tr("next_ask_label", "What they will ask next")}: ${a.next_move}`);
     if (a.say_this) parts.push(`${tr("say_hangup_label", "Say this, then hang up")}: ${a.say_this}`);
+    if (a.next_move) parts.push(`${tr("next_ask_label", "What they will ask next")}: ${a.next_move}`);
   }
-  const text = parts.filter(Boolean).join(" ").trim();
+  const rawText = parts.filter(Boolean).join(" ").trim();
+  const text = rawText.length > 700 ? rawText.slice(0, 699).replace(/\s+\S*$/, "").trim() || rawText.slice(0, 700) : rawText;
   if (!text) return;
   const lang = currentLang;
   const locale = speechLocale();
@@ -482,9 +489,11 @@ async function speak(a) {
 }
 
 // ---------- Photo ----------
-const DANGER_WORDS = /\b(otp|pin|cvv|digits|code|anydesk|teamviewer|arrest|transfer|send money|safe account|kyc)\b/i;
+const DANGER_WORDS = /\b(otp|pin|cvv|digits|code|anydesk|teamviewer|arrest|transfer|send money|safe account|kyc)\b|ओटीपी|पिन|अरेस्ट|सुरक्षित|पैसे|ट्रांसफर|ওটিপি|পিন|অ্যারেস্ট|টাকা|ஓடிபி|பின்|அரெஸ்ட்|பணம்|ಒಟಿಪಿ|ಪಿನ್|ಅರೆಸ್ಟ್|ಹಣ|ఓటీపీ|పిన్|అరెస్ట్|డబ్బు/iu;
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 const MAX_SIDE = 2000;
+const mediaBytes = m => (m?.data ? Math.floor(m.data.length * 3 / 4) : 0);
+const exceedsMediaCap = (img, aud) => mediaBytes(img) + mediaBytes(aud) > MAX_IMAGE_BYTES;
 
 // Phone screenshots are often over 4 MB. Shrink big ones in the browser instead of refusing them.
 async function shrinkImage(file) {
@@ -505,15 +514,33 @@ const fileToDataUrl = file => new Promise((resolve, reject) => {
   reader.readAsDataURL(file);
 });
 
+const MIME_ALIASES = { "image/jpg": "image/jpeg", "audio/x-wav": "audio/wav", "audio/x-m4a": "audio/m4a" };
+function resolveFileMime(file, allowedSet, extMap) {
+  const raw = String(file.type || "").toLowerCase().split(";")[0].trim();
+  const normalized = MIME_ALIASES[raw] || raw;
+  if (allowedSet.has(normalized)) return normalized;
+  const ext = String(file.name || "").split(".").pop().toLowerCase();
+  return extMap[ext] || null;
+}
+
+const IMAGE_MIME_ALLOWED = new Set(["image/png", "image/jpeg", "image/webp"]);
+const IMAGE_EXT_MIME = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp" };
+const AUDIO_MIME_ALLOWED = new Set(["audio/wav", "audio/mp3", "audio/mpeg", "audio/ogg", "audio/webm", "audio/mp4", "audio/m4a", "audio/aac"]);
+const AUDIO_EXT_MIME = { mp3: "audio/mp3", wav: "audio/wav", ogg: "audio/ogg", m4a: "audio/m4a", aac: "audio/aac", webm: "audio/webm" };
+
 $("shot-input").addEventListener("change", async e => {
   const file = e.target.files?.[0];
   if (!file) return;
-  if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) return showError("Use a PNG, JPG or WEBP photo.");
+  const mime = resolveFileMime(file, IMAGE_MIME_ALLOWED, IMAGE_EXT_MIME);
+  if (!mime) return showError("Use a PNG, JPG or WEBP photo.");
   try {
     const url = (await shrinkImage(file).catch(() => null)) || await fileToDataUrl(file);
     const [head, data] = url.split(",");
-    if (data.length * 0.75 > MAX_IMAGE_BYTES) return showError("That photo is too big. Try a smaller screenshot.");
-    state.image = { data, mime_type: head.slice(5, head.indexOf(";")) };
+    const detected = head.slice(5, head.indexOf(";")).toLowerCase();
+    const nextImg = { data, mime_type: IMAGE_MIME_ALLOWED.has(detected) ? detected : mime };
+    if (exceedsMediaCap(nextImg, null)) return showError("That photo is too big. Try a smaller screenshot.");
+    if (exceedsMediaCap(nextImg, state.audio)) return showError("Please keep attached photo and audio under 4 MB combined.");
+    state.image = nextImg;
     $("shot-img").src = url;
     $("shot-preview").hidden = false;
     hideError();
@@ -531,15 +558,6 @@ $("shot-remove").addEventListener("click", clearPhoto);
 $("shot-btn").addEventListener("click", () => $("shot-input").click());
 
 // ---------- Audio clip ----------
-const AUDIO_EXT_MIME = { mp3: "audio/mp3", wav: "audio/wav", ogg: "audio/ogg", m4a: "audio/m4a", aac: "audio/aac", webm: "audio/webm" };
-const AUDIO_MIME_ALLOWED = new Set(["audio/wav", "audio/mp3", "audio/mpeg", "audio/ogg", "audio/webm", "audio/mp4", "audio/m4a", "audio/aac"]);
-function resolveAudioMime(file) {
-  const raw = String(file.type || "").toLowerCase().split(";")[0].trim();
-  const normalized = raw === "audio/x-wav" ? "audio/wav" : raw === "audio/x-m4a" ? "audio/m4a" : raw;
-  if (AUDIO_MIME_ALLOWED.has(normalized)) return normalized;
-  const ext = String(file.name || "").split(".").pop().toLowerCase();
-  return AUDIO_EXT_MIME[ext] || null;
-}
 function clearAudio() {
   state.audio = null;
   if ($("audio-preview")) $("audio-preview").hidden = true;
@@ -548,13 +566,15 @@ function clearAudio() {
 $("audio-input")?.addEventListener("change", async e => {
   const file = e.target.files?.[0];
   if (!file) return;
-  const mime = resolveAudioMime(file);
+  const mime = resolveFileMime(file, AUDIO_MIME_ALLOWED, AUDIO_EXT_MIME);
   if (!mime) return showError("Use an MP3, WAV, OGG, M4A, AAC or WEBM audio file.");
   if (file.size > MAX_IMAGE_BYTES) return showError("That audio clip is too big. Use one under 4 MB.");
   try {
     const url = await fileToDataUrl(file);
     const data = url.split(",")[1];
-    state.audio = { data, mime_type: mime };
+    const nextAudio = { data, mime_type: mime };
+    if (exceedsMediaCap(state.image, nextAudio)) return showError("Please keep attached photo and audio under 4 MB combined.");
+    state.audio = nextAudio;
     $("audio-name").textContent = file.name || "Voice note attached";
     $("audio-preview").hidden = false;
     hideError();
@@ -624,7 +644,10 @@ function startListening() {
     try { recognizer.start(); } catch { /* already running */ }
   };
 
-  recognizer.start();
+  try { recognizer.start(); } catch { return showError("Listening could not start. Type what they say instead."); }
+  clearPhoto();
+  clearAudio();
+  hideError();
   state.listening = true;
   state.alarmSession = { warned: false, panicShown: false };
   state.stage = null;
@@ -684,6 +707,9 @@ function stopDemo() {
 function runDemo() {
   if (state.demo) return stopDemo();
   if (state.listening) stopListening();
+  clearPhoto();
+  clearAudio();
+  hideError();
   state.demo = true;
   state.alarmSession = { warned: false, panicShown: false };
   state.stage = null;
@@ -917,7 +943,13 @@ function applyLanguage(code) {
     $("verdict-word").textContent = word;
     $("stop-step").textContent = word;
     $("risk-label").textContent = riskText(state.lastAnswer.verdict);
+    $("source").textContent = state.lastAnswer.source === "gemini"
+      ? tr("src_gemini", "Checked by Gemini")
+      : state.lastAnswer.source === "answers"
+        ? tr("src_answers", "From your 3 answers")
+        : tr("src_offline", "Offline check");
   }
+  renderCircle(state.lastAnswer);
 }
 document.querySelectorAll(".lang-btn").forEach(b => b.addEventListener("click", () => applyLanguage(b.dataset.lang)));
 applyLanguage(currentLang);
@@ -949,7 +981,7 @@ if (guidedMod) {
     state.stage = null;
     showResult = true;
     if (!$("result").hidden) reveal($("result"));
-    render({ ...guidedMod.guidedAnswer(answers), source: "answers" }, { thinking: false, silent: false, fromCall: false, alarmSession: null });
+    render({ ...guidedMod.guidedAnswer(answers, currentLang), source: "answers" }, { thinking: false, silent: false, fromCall: false, alarmSession: null });
   });
 } else {
   $("guided-btn").closest(".guided").hidden = true;

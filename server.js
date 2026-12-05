@@ -73,7 +73,7 @@ const deviceLimiter = createRateLimiter({ windowMs: 60_000, max: 20 });
 app.post("/api/quick", (req, res) => {
   const parsed = validateRequest(req.body);
   if (!parsed.ok) return res.status(400).json({ error: parsed.error });
-  res.json({ ...offlineAnswer(parsed.value.text), source: "offline", model: null });
+  res.json({ ...offlineAnswer(parsed.value.text, parsed.value.lang), source: "offline", model: null });
 });
 
 app.post("/api/analyze", async (req, res) => {

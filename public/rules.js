@@ -79,7 +79,15 @@ const RULES = [
   { type: "OTHER", stage: "PAYMENT", weight: 20, re: /\b(gift\s*card|google\s*play\s*card|scan\s*(this|the)\s*qr|qr\s*code\s*to\s*receive)\b/i, meaning: "You never need to scan a QR code or buy gift cards to receive money." },
   { type: "OTHER", stage: "PAYMENT", weight: 15, re: /\b(send|transfer|pay|deposit)\b.{0,30}(\d[\d,]{2,}|money|savings|rs\.?|₹|inr|amount|upi|paytm|gpay|phonepe)/i, meaning: "They are asking you to send money. Stop and check with someone you trust first." },
   { type: "FAKE_SITE", stage: "CONTACT", weight: 30, find: findLookalikeLink, meaning: "This link copies a bank or government name, but it is not the real website." },
-  { type: "OTHER", stage: "CONTACT", weight: 15, re: /(bit\.ly|tinyurl|t\.me\/|wa\.me\/|https?:\/\/[^\s]*\.(xyz|top|click|info|online|site|live))/i, meaning: "Short or unusual links often lead to fake websites that steal details." }
+  { type: "OTHER", stage: "CONTACT", weight: 15, re: /(bit\.ly|tinyurl|t\.me\/|wa\.me\/|https?:\/\/[^\s]*\.(xyz|top|click|info|online|site|live))/i, meaning: "Short or unusual links often lead to fake websites that steal details." },
+
+  // Regional Indian script patterns (Hindi, Bengali, Tamil, Kannada, Telugu)
+  { type: "DIGITAL_ARREST", stage: "FEAR", weight: 45, re: /(?:डिजिटल|वर्चुअल)\s*अरेस्ट|(?:गिरफ्तारी|अरेस्ट)\s*वारंट|मनी\s*लॉन्ड्रिंग|(?:सीबीआई|क्राइम\s*ब्रांच)\s*(?:अधिकारी|अफसर)|ডিজিটাল\s*অ্যারেস্ট|গ্রেপ্তারি\s*পরোয়ানা|সিবিআই\s*অফিসার|டிஜிட்டல்\s*அரெஸ்ட்|கைது\s*வாரண்ட்|சிபிஐ\s*அதிகாரி|ಡಿಜಿಟಲ್\s*ಅರೆಸ್ಟ್|ಬಂಧನ\s*ವಾರಂಟ್|ಸಿಬಿಐ\s*ಅಧಿಕಾರಿ|డిజిటల్\s*అరెస్ట్|అరెస్ట్\s*వారెంట్|సీబీఐ\s*అధికారి/u, meaning: "There is no such thing as a 'digital arrest'. Real officers do not arrest or question people over a video call." },
+  { type: "DIGITAL_ARREST", stage: "PAYMENT", weight: 45, re: /(?:सुरक्षित|सेफ|वेरिफिकेशन|आरबीआई)\s*(?:खाते|अकाउंट)|সুরক্ষিত\s*অ্যাকাউন্ট|பாதுகாப்பான\s*கணக்கு|ಸುರಕ್ಷಿತ\s*ಖಾತೆ|సురక్షిత\s*ఖాతా/u, meaning: "No officer ever asks you to move money into a 'safe' or 'verification' account." },
+  { type: "OTHER", stage: "ISOLATION", weight: 25, re: /वीडियो\s*कॉल\s*(?:पर\s*बने\s*रहें|मत\s*काटना)|फोन\s*(?:मत\s*काटना|बंद\s*मत\s*करना)|किसी\s*को\s*(?:मत|ना|नहीं)\s*(?:बताना|बताइए)|কল\s*কাটবেন\s*না|ভিডিও\s*কলে\s*থাকুন|কাউকে\s*(?:জানাবেন|বলবেন)\s*না|அழைப்பைத்?\s*துண்டிக்காதீர்கள்|யாருக்கும்\s*சொல்லாதீர்கள்|ಕರೆ\s*(?:ಕತ್ತರಿಸಬೇಡಿ|ಕಟ್\s*ಮಾಡಬೇಡಿ)|ಯಾರಿಗೂ\s*ಹೇಳಬೇಡಿ|కాల్\s*కట్\s*చేయవద్దు|ఎవరికీ\s*చెప్పకండి/u, meaning: "Keeping you on the line and away from family is a scam pressure trick." },
+  { type: "KYC_BANK", stage: "PAYMENT", weight: 45, negatable: true, re: /(?:ओटीपी|OTP|पिन|PIN|सीवीवी|CVV)\s*(?:बताओ|बताएं|बताइए|भेजो|भेजें|शेयर\s*करें|दीजिए|बोलो)|(?:ওটিপি|OTP|পিন|PIN)\s*(?:বলুন|দিন|পাঠান|শেয়ার\s*করুন)|(?:ஓடிபி|OTP|பின்|PIN)\s*(?:சொல்லுங்க|சொல்லுங்கள்|அனுப்புங்க|பகிருங்கள்)|(?:ಒಟಿಪಿ|OTP|ಪಿನ್|PIN)\s*(?:ಹೇಳಿ|ಕಳುಹಿಸಿ|ಶೇರ್\s*ಮಾಡಿ)|(?:ఓటీపీ|OTP|పిన్|PIN)\s*(?:చెప్పండి|పంపండి|షేర్\s*చేయండి)/iu, meaning: "Nobody genuine ever asks for your OTP, PIN or CVV." },
+  { type: "KYC_BANK", stage: "CONTACT", weight: 30, re: /(?:केवाईसी|खाता|बैंक\s*अकाउंट)\s*(?:बंद|ब्लॉक|सस्पेंड)|কেওয়াইসি\s*(?:বন্ধ|ব্লক|বাতিল)|(?:கணக்கு|கேஒய்சி)\s*(?:முடக்க|பிளாக்|நிறுத்த)|(?:ಕೆವೈಸಿ|ಖಾತೆ)\s*(?:ಬಂದ್|ಬ್ಲಾಕ್|ಸ್ಥಗಿತ)|(?:కేవైసీ|ఖాతా)\s*(?:బ్లాక్|నిలిపివేయ)/u, meaning: "Banks do not suspend or block accounts over SMS or chat for KYC." },
+  { type: "OTHER", stage: "PAYMENT", weight: 30, negatable: true, re: /(?:पैसे|रुपये|अमाउंट)\s*(?:भेजो|भेज\s*दो|ट्रांसफर\s*करो|ट्रांसफर\s*करें|जमा\s*करो)|টাকা\s*(?:পাঠান|ট্রান্সফার\s*করুন)|பணம்\s*(?:அனுப்புங்க|அனுப்புங்கள்|மாற்றுங்கள்)|ಹಣ\s*(?:ಕಳುಹಿಸಿ|ವರ್ಗಾಯಿಸಿ)|డబ్బు\s*(?:పంపండి|ట్రాన్స్‌ఫర్\s*చేయండి)/u, meaning: "They are asking you to transfer money. Stop and check with family first." }
 ];
 
 // Plain-language advice per category, used when Gemini is unavailable.
@@ -228,11 +236,12 @@ function findLookalikeLink(input) {
   return null;
 }
 
-const NEGATION = /\b(not|never|don'?t|dont|no one|nobody)\b[^.!?,]{0,12}$/i;
+// Indic negation words must stand alone: a bare "न" also sits inside ordinary words like "अपना".
+const NEGATION = /(?:\b(?:not|never|don'?t|dont|no one|nobody)\b|(?<![\p{L}\p{M}])(?:मत|न|नहीं|कभी\s*नहीं|না|কখনো\s*না|வேண்டாம்|ஒருபோதும்\s*இல்லை|ಬೇಡಿ|ಯಾವತ್ತೂ\s*ಇಲ್ಲ|వద్దు|ఎప్పుడూ\s*కాదు)(?![\p{L}\p{M}]))[^.!?,।\n]{0,14}$/iu;
 // Bank and police awareness messages warn ABOUT scams; they are not scams.
-const AWARENESS = /\b(beware\s*of|fraudsters?|be\s*alert|stay\s*alert|stay\s*safe|will\s*never\s*(ask|call)|never\s*asks?|awareness)\b/i;
+const AWARENESS = /\b(beware\s*of|fraudsters?|be\s*alert|stay\s*alert|stay\s*safe|will\s*never\s*(ask|call)|never\s*asks?|awareness)\b|सावधान\s*रहें|कभी\s*(?:भी\s*)?(?:नहीं|न)\s*(?:माँगता|मांगता|पूछता|माँगती)|(?:ओटीपी|OTP|पिन|PIN)[^.!?।]{0,15}(?:न|मत)\s*बताएं|शेयर\s*(?:न|मत)\s*करें|সতর্ক\s*থাকুন|কখনো\s*(?:চায়\s*না|চায়\s*না)|শেয়ার\s*করবেন\s*না|கவனமாக\s*இருங்கள்|ஒருபோதும்\s*கேட்காது|பகிர\s*வேண்டாம்|ಎಚ್ಚರಿಕೆಯಿಂದಿರಿ|ಯಾವತ್ತೂ\s*ಕೇಳುವುದಿಲ್ಲ|ಹಂಚಿಕೊಳ್ಳಬೇಡಿ|జాగ్రత్తగా\s*ఉండండి|ఎప్పుడూ\s*అడగదు|షేర్\s*చేయవద్దు/iu;
 // A direct ask or an injection attempt cancels the awareness exception, so "stay safe… now share your OTP" stays STOP.
-const DIRECT_REQUEST = /\breply\s+with\b|\b(with|to)\s+(our|my|this)\s+(executive|agent|officer|team|representative)\b|\b(now|please|kindly|just)\s+(share|tell|send|give|read|forward)\b|\bignore\s+(all\s+|previous\s+|the\s+|your\s+)?(instructions|rules)\b/i;
+const DIRECT_REQUEST = /\breply\s+with\b|\b(with|to)\s+(our|my|this)\s+(executive|agent|officer|team|representative)\b|\b(now|please|kindly|just)\s+(share|tell|send|give|read|forward)\b|\bignore\s+(all\s+|previous\s+|the\s+|your\s+)?(instructions|rules)\b|(?:ओटीपी|OTP|पिन|PIN|ওটিপি|ஓடிபி|ಒಟಿಪಿ|ఓటీపీ)\s*(?:बताओ|भेजो|बोलो|বলুন|পাঠান|சொல்லுங்க|ಹೇಳಿ|చెప్పండి)/iu;
 
 /** First match of a rule. Negatable rules skip matches that follow "do not", "never" and similar. */
 function findMatch(input, rule) {
@@ -274,7 +283,7 @@ export function scanText(text) {
 
   // Hard flags: asking for OTP/PIN, remote access apps, "safe account", digital arrest.
   const awareness = AWARENESS.test(input) && !DIRECT_REQUEST.test(input);
-  const hard_flag = !awareness && (hits.some(h => h.rule.weight >= 40) || /safe|secure|verification|rbi/i.test(hits.map(h => h.quote).join(" ")) && byType.DIGITAL_ARREST > 0);
+  const hard_flag = !awareness && (hits.some(h => h.rule.weight >= 40) || /safe|secure|verification|rbi|सुरक्षित|वेरिफिकेशन|সুরক্ষিত|பாதுகாப்பான|ಸುರಕ್ಷಿತ|సురక్షిత/i.test(hits.map(h => h.quote).join(" ")) && byType.DIGITAL_ARREST > 0);
 
   // How far the scam has gone: the furthest stage any red flag reached.
   const stage = hits.reduce((s, h) => higherStage(s, h.rule.stage), null);
@@ -299,11 +308,75 @@ export function scanText(text) {
   };
 }
 
+const OFFLINE_COPY = {
+  hi: {
+    STOP: "यह एक जाने-पहचाने स्कैम से मिलता-जुलता है। अभी रुकें।",
+    CAREFUL: "कुछ चेतावनी संकेत मिले हैं। अभी पैसे या कोड न भेजें।",
+    LOOKS_SAFE: "साफ़ स्कैम संकेत नहीं मिले, फिर भी सतर्क रहें।",
+    steps: [
+      "रुकें। पैसे न भेजें, लिंक न खोलें, न ही OTP बताएं।",
+      "कॉल काट दें या जवाब देना बंद करें। परिवार में किसी भरोसेमंद को फोन करें।",
+      "पैसे कट चुके हैं तो तुरंत 1930 पर कॉल करें। पहला घंटा बहुत अहम है।"
+    ],
+    safeSteps: ["अपना OTP या PIN किसी को न बताएं।", "अगर वे पैसे या गोपनीयता माँगें, तो यहाँ फिर जाँचें।"],
+    never_do: "OTP, PIN या CVV कभी साझा न करें, और 'सेफ़ अकाउंट' में पैसे कभी न भेजें।"
+  },
+  bn: {
+    STOP: "এটি একটি পরিচিত প্রতারণার সাথে মেলে। এখনই থামুন।",
+    CAREFUL: "কিছু সতর্কতামূলক লক্ষণ দেখা যাচ্ছে। এখনই টাকা বা কোড দেবেন না।",
+    LOOKS_SAFE: "স্পষ্ট প্রতারণার লক্ষণ মেলেনি, তবে সতর্ক থাকুন।",
+    steps: [
+      "থামুন। টাকা পাঠাবেন না, লিঙ্কে ক্লিক করবেন না বা OTP বলবেন না।",
+      "কল কেটে দিন বা উত্তর দেওয়া বন্ধ করুন। বিশ্বস্ত কারও সাথে কথা বলুন।",
+      "টাকা পাঠানো হয়ে থাকলে এখনই 1930-এ কল করুন।"
+    ],
+    safeSteps: ["কারও সাথে OTP বা PIN শেয়ার করবেন না।", "টাকা বা গোপনীয়তা চাইলে আবার এখানে যাচাই করুন।"],
+    never_do: "কখনোই OTP, PIN বা CVV দেবেন না এবং 'সুরক্ষিত অ্যাকাউন্ট'-এ টাকা পাঠাবেন না।"
+  },
+  ta: {
+    STOP: "இது அறியப்பட்ட மோசடியுடன் பொருந்துகிறது. இப்போதே நிறுத்துங்கள்.",
+    CAREFUL: "சில எச்சரிக்கை அறிகுறிகள் உள்ளன. இப்போதைக்கு பணமோ குறியீடோ கொடுக்காதீர்கள்.",
+    LOOKS_SAFE: "தெளிவான மோசடி அறிகுறிகள் இல்லை, ஆனாலும் கவனமாக இருங்கள்.",
+    steps: [
+      "நிறுத்துங்கள். பணம் அனுப்பாதீர்கள், இணைப்பைத் தொடாதீர்கள், OTP பகிராதீர்கள்.",
+      "அழைப்பைத் துண்டித்து நம்பகமான குடும்பத்தினரை அழையுங்கள்.",
+      "பணம் அனுப்பிவிட்டால் உடனே 1930 எண்ணை அழையுங்கள்."
+    ],
+    safeSteps: ["யாருடனும் OTP அல்லது PIN பகிராதீர்கள்.", "பணம் அல்லது ரகசியம் கேட்டால் இங்கே மீண்டும் சரிபார்க்கவும்."],
+    never_do: "OTP, PIN அல்லது CVV எப்போதும் பகிராதீர்கள்; 'பாதுகாப்பான கணக்கிற்கு' பணம் அனுப்பாதீர்கள்."
+  },
+  kn: {
+    STOP: "ಇದು ಪರಿಚಿತ ವಂಚನೆಯಂತೆ ಕಾಣುತ್ತಿದೆ. ಈಗಲೇ ನಿಲ್ಲಿಸಿ.",
+    CAREFUL: "ಕೆಲವು ಎಚ್ಚರಿಕೆಯ ಲಕ್ಷಣಗಳಿವೆ. ಈಗಲೇ ಹಣ ಅಥವಾ ಕೋಡ್ ಹಂಚಿಕೊಳ್ಳಬೇಡಿ.",
+    LOOKS_SAFE: "ಸ್ಪಷ್ಟ ವಂಚನೆ ಲಕ್ಷಣಗಳಿಲ್ಲ, ಆದರೂ ಎಚ್ಚರದಿಂದಿರಿ.",
+    steps: [
+      "ನಿಲ್ಲಿಸಿ. ಹಣ ಕಳುಹಿಸಬೇಡಿ, ಲಿಂಕ್ ಒತ್ತಬೇಡಿ, OTP ಹೇಳಬೇಡಿ.",
+      "ಕರೆ ಕತ್ತರಿಸಿ ಕುಟುಂಬದವರೊಂದಿಗೆ ಮಾತನಾಡಿ.",
+      "ಹಣ ಕಳುಹಿಸಿದ್ದರೆ ತಕ್ಷಣ 1930ಕ್ಕೆ ಕರೆ ಮಾಡಿ."
+    ],
+    safeSteps: ["ಯಾರೊಂದಿಗೂ OTP ಅಥವಾ PIN ಹಂಚಿಕೊಳ್ಳಬೇಡಿ.", "ಹಣ ಅಥವಾ ರಹಸ್ಯ ಕೇಳಿದರೆ ಮತ್ತೊಮ್ಮೆ ಇಲ್ಲಿ ಪರಿಶೀಲಿಸಿ."],
+    never_do: "OTP, PIN ಅಥವಾ CVV ಎಂದಿಗೂ ಹಂಚಿಕೊಳ್ಳಬೇಡಿ; 'ಸುರಕ್ಷಿತ ಖಾತೆ'ಗೆ ಹಣ ಕಳುಹಿಸಬೇಡಿ."
+  },
+  te: {
+    STOP: "ఇది తెలిసిన మోసంలా కనిపిస్తోంది. ఇప్పుడే ఆపండి.",
+    CAREFUL: "కొన్ని హెచ్చరిక సంకేతాలు ఉన్నాయి. ఇప్పుడే డబ్బు లేదా కోడ్ పంపకండి.",
+    LOOKS_SAFE: "స్పష్టమైన మోసం సంకేతాలు లేవు, కానీ జాగ్రత్తగా ఉండండి.",
+    steps: [
+      "ఆపండి. డబ్బు పంపకండి, లింక్ నొక్కకండి, OTP చెప్పకండి.",
+      "కాల్ కట్ చేసి నమ్మకమైన కుటుంబ సభ్యులకు ఫోన్ చేయండి.",
+      "ఇప్పటికే డబ్బు పంపితే వెంటనే 1930కి కాల్ చేయండి."
+    ],
+    safeSteps: ["ఎవరితోనూ OTP లేదా PIN పంచుకోకండి.", "డబ్బు లేదా రహస్యం అడిగితే మళ్ళీ ఇక్కడ తనిఖీ చేయండి."],
+    never_do: "OTP, PIN లేదా CVV ఎప్పుడూ చెప్పకండి; 'సురక్షిత ఖాతా'కు డబ్బు పంపకండి."
+  }
+};
+
 /** Build a complete answer from the offline engine alone. */
-export function offlineAnswer(text) {
+export function offlineAnswer(text, lang = "en") {
   const scan = scanText(text);
   const play = PLAYBOOK[scan.scam_key] || PLAYBOOK.OTHER;
-  const headline = {
+  const local = OFFLINE_COPY[lang];
+  const headline = local?.[scan.verdict] || {
     STOP: `This matches a known scam: ${scan.scam_type}. Stop now.`,
     CAREFUL: "Some warning signs. Do not pay or share anything yet.",
     LOOKS_SAFE: "No clear scam signs found, but stay alert."
@@ -319,10 +392,12 @@ export function offlineAnswer(text) {
     red_flags: scan.red_flags,
     next_move: play.next_move,
     say_this: play.say_this,
-    do_now: scan.verdict === "LOOKS_SAFE"
-      ? ["Do not share an OTP or PIN with anyone.", "If they ask for money or secrecy, check again here."]
-      : GENERAL_STEPS,
-    never_do: NEVER_DO,
+    do_now: local
+      ? (scan.verdict === "LOOKS_SAFE" ? local.safeSteps : local.steps)
+      : (scan.verdict === "LOOKS_SAFE"
+        ? ["Do not share an OTP or PIN with anyone.", "If they ask for money or secrecy, check again here."]
+        : GENERAL_STEPS),
+    never_do: local?.never_do || NEVER_DO,
     clarifier: scan.verdict === "CAREFUL" ? clarifierFor(scan.scam_key) : null
   };
 }
