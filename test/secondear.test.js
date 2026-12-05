@@ -27,6 +27,7 @@ test("a genuine bank OTP SMS is not flagged as STOP", () => {
   assert.equal(r.hard_flag, false);
   const r2 = scanText("482913 is your OTP. Never share your OTP with anyone, bank staff will never ask for it.");
   assert.equal(r2.hard_flag, false);
+  assert.equal(offlineAnswer("Your OTP is 482913. Do not share it with anyone.").scam_type, "No clear scam signs");
 });
 
 test("the KYC sample that asks to share the OTP is still STOP", () => {
