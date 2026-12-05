@@ -176,3 +176,5 @@ h1 { font-size: clamp(2.6rem, 10vw, 4.2rem); line-height: 1; letter-spacing: -.0
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 #family-clear { margin-right: auto; }
+.live.alarm { background: var(--stop); color: #fff; font-weight: 700; }
+.live.alarm .dot { background: #fff; }

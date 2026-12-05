@@ -12,8 +12,8 @@ const SAMPLES = {
 const WORD = { STOP: "STOP", CAREFUL: "CAREFUL", LOOKS_SAFE: "LOOKS OK" };
 
 // Optional modules (stage order, trusted circle). The page keeps working without them.
-const stagesMod = await import("./stages.js?v=13").catch(() => null);
-const circleMod = await import("./circle.js?v=13").catch(() => null);
+const stagesMod = await import("./stages.js?v=14").catch(() => null);
+const circleMod = await import("./circle.js?v=14").catch(() => null);
 const STAGE_ORDER = ["CONTACT", "FEAR", "ISOLATION", "PAYMENT"];
 const stageIndex = k => (stagesMod?.stageIndex ? stagesMod.stageIndex(k) : STAGE_ORDER.indexOf(k));
 const higherStage = (a, b) => (stagesMod?.higherStage ? stagesMod.higherStage(a, b) : (stageIndex(b) > stageIndex(a) ? b : a));
@@ -108,6 +108,7 @@ function render(a, { thinking, silent }) {
   $("never").textContent = a.never_do;
   // On STOP, show the 1930 and report steps without an extra tap.
   if (a.verdict === "STOP") $("todo").open = true;
+  $("paid").hidden = a.verdict === "LOOKS_SAFE";
 
   if (firstShow) $("result").scrollIntoView({ behavior: "smooth", block: "start" });
   if (!silent && !thinking) speak(a);
@@ -204,9 +205,16 @@ let heard = "";
 let lastCheckedLen = 0;
 let checkTimer = null;
 
-function setLive(on, text) {
+function setLive(on, text, alarm = false) {
   $("live").hidden = !on;
+  $("live").classList.toggle("alarm", alarm);
   if (text) $("live-status").textContent = text;
+}
+
+// STOP during a call: a red "Hang up now" banner and a vibration on phones that support it.
+function raiseAlarm(text = "STOP. Hang up now.") {
+  setLive(true, text, true);
+  navigator.vibrate?.([300, 150, 300]);
 }
 
 function startListening() {
@@ -263,7 +271,7 @@ function startListening() {
     lastCheckedLen = heard.length;
     check({ mode: "call", silent: true }).then(() => {
       const a = state.lastAnswer;
-      if (a?.verdict === "STOP" && !state.warned) { state.warned = true; speak(a); }
+      if (a?.verdict === "STOP" && !state.warned) { state.warned = true; raiseAlarm(); speak(a); }
     });
   }, 8000);
 }
@@ -327,7 +335,7 @@ function runDemo() {
         const a = state.lastAnswer;
         if (state.demo && a?.verdict === "STOP" && !state.warned) {
           state.warned = true;
-          setLive(true, "Caught it. This is a scam.");
+          raiseAlarm("Caught it. STOP. Hang up now.");
           speak(a);
         }
       });

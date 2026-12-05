@@ -20,7 +20,7 @@ Scams in India no longer look like scams. A "CBI officer" on video call says you
 3. **What they will ask you next.** Scam calls follow scripts. SecondEar predicts the scammer's next demand (for example "move your savings to a safe RBI account") so the victim is ready before the pressure comes.
 4. **Scam stage bar.** Every hook follows the same path: **Contact → Fear → Cut off → Payment**. The bar shows how far the scammer has got and moves forward live during a call or the demo.
 5. **Say this, then hang up.** The exact words to end the conversation safely.
-6. **Why**, with the scammer's own words highlighted, and **What to do now** steps, which open by themselves on a STOP.
+6. **Why**, with the scammer's own words highlighted, **What to do now** steps that open by themselves on a STOP, and **Already paid or shared a code?** golden-hour steps (1930, block your bank account, keep the transaction ID).
 7. **Trusted family circle.** Save up to 8 family numbers in order (3 recommended). On a STOP: "Call Riya", then "No answer? Call Aman" for each next person, a "Tell everyone" SMS, a WhatsApp alert, and a family code word reminder for cloned-voice scams. Call 1930 (National Cyber Crime Helpline) is always one tap away.
 8. **Read aloud** in an Indian English voice.
 
@@ -33,7 +33,7 @@ Scams in India no longer look like scams. A "CBI officer" on video call says you
 | Scams listed in the brief | Digital arrest, fake police/CBI, KYC/bank, courier, job/investment, cloned voice of a relative, pressure and urgency, plus SIM-block, call-forwarding codes and UPI collect requests |
 | Users who are **not tech-savvy, scared and rushed** | Large Atkinson Hyperlegible type, traffic-signal verdict, read aloud, little text, no sign-up |
 | **Build in English** | All UI, prompts, code and docs are in English. Common Hinglish speakerphone phrases are still detected |
-| Security and testing | Server-side key, prompt-injection fencing, safety floor, input limits, rate limit, 48 automated tests in CI |
+| Security and testing | Server-side key, prompt-injection fencing, safety floor, input limits, rate limit, 50 automated tests in CI |
 
 ## Prompting and AI design strategy
 
@@ -90,7 +90,7 @@ Browser (HTML/CSS/JS, no build)
 npm install
 cp .env.example .env   # then add your Gemini key
 npm start              # http://localhost:8080
-npm test               # 48 tests (node:test)
+npm test               # 50 tests (node:test)
 ```
 
 Without a key, the app still runs using the offline engine.
@@ -120,13 +120,14 @@ test/stage.test.js       Stage order, demo stages, stage merge, screenshot safet
 test/circle.test.js      Family circle storage, links and code word
 test/hardening.test.js   Prompt-injection fencing, tricked-model floor, new scam scripts, hedged requests
 test/server.test.js      HTTP routes, security headers, 400/413 errors, rate limiting
+test/links.test.js       Look-alike bank and government links
 .github/workflows/       CI: npm test on every push
 ```
 
 ## Tests
 
-`npm test` runs 48 tests with Node's built-in test runner, and GitHub Actions runs them on every push:
+`npm test` runs 50 tests with Node's built-in test runner, and GitHub Actions runs them on every push:
 
 - **Detection (16):** digital arrest, OTP requests vs a genuine bank OTP SMS, jobs, a safe family message, output normalising, the safety floor, input validation, the rate limiter, the Gemini success path, the offline fallback and prompt-injection wrapping.
 - **Hardening (10):** a tricked model's advice is fully replaced, family news stays safe, an OTP request after a "do not share" line, new Indian scam scripts, bank awareness SMS, `<content>` fencing, and hedged requests.
-- **Stages (8)**, **family circle (7)** and **HTTP server (7):** health, security headers, instant verdict with stage, 400 and 413 errors, and the rate limit.
+- **Look-alike links (2)**, **stages (8)**, **family circle (7)** and **HTTP server (7):** health, security headers, instant verdict with stage, 400 and 413 errors, and the rate limit.
