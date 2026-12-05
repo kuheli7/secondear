@@ -18,14 +18,15 @@ Scams in India no longer look like scams. A "CBI officer" on video call says you
 1. **Paste, screenshot or listen.** Paste the SMS or WhatsApp message, upload a screenshot, or tap **Listen to a call**, put the call on speaker, and SecondEar transcribes it live in the browser.
 2. **Instant verdict.** A big **STOP / CAREFUL / LOOKS OK** appears in under a second from an offline red-flag engine, then Gemini refines it with a deeper reading.
 3. **What they will ask you next.** Scam calls follow scripts. SecondEar predicts the scammer's next demand (for example "move your savings to a safe RBI account") so the victim is prepared before the pressure comes.
-4. **Say this, then hang up.** The exact words to end the conversation safely.
-5. **Why**, with the scammer's own words highlighted, and **Do this now** steps.
-6. **One-tap help:** call 1930 (National Cyber Crime Helpline), call a saved trusted family member, or report on cybercrime.gov.in.
-7. **Read aloud** in an Indian English voice for people who struggle to read small text.
+4. **Scam stage bar.** Every scam follows the same path: **Contact → Fear → Cut off → Payment**. A four-step bar on the verdict shows how far the scammer has got, and it moves forward live during a call or the demo. "Payment" means they are about to ask for money, so hang up now.
+5. **Say this, then hang up.** The exact words to end the conversation safely.
+6. **Why**, with the scammer's own words highlighted, and **What to do now** steps (folded away until tapped, to keep the screen calm).
+7. **Trusted family circle.** Save up to 8 family numbers in order. On a STOP verdict: one big "Call Riya" button, "No answer? Call Aman" buttons for the next people, a "Tell everyone" SMS, and a family code word reminder for cloned-voice scams. Call 1930 (National Cyber Crime Helpline) is always one tap away.
+8. **Read aloud** in an Indian English voice for people who struggle to read small text.
 
 ## Built for people who are not tech-savvy
 
-- Atkinson Hyperlegible typeface (designed by the Braille Institute for low-vision readers), large text (19px base), high contrast, one clear action per screen, buttons at least 52px tall.
+- Atkinson Hyperlegible typeface (designed by the Braille Institute for low-vision readers), large text (19px base), a calm muted road-sign palette with AA contrast, a traffic-signal verdict anyone can read, and buttons at least 44px tall.
 - Plain words, no jargon, no blame.
 - Full keyboard support, a skip link, visible focus rings, `aria-live` results, a labelled risk meter, and `prefers-reduced-motion` support.
 - Works on a phone. No sign-up and no install.
@@ -69,7 +70,7 @@ Browser (HTML/CSS/JS, no build)
 npm install
 cp .env.example .env   # then add your Gemini key
 npm start            # http://localhost:8080
-npm test             # 16 unit tests (node:test)
+npm test             # 29 unit tests (node:test)
 ```
 
 Without a key, the app still runs using the offline engine.
@@ -95,4 +96,4 @@ test/              Unit tests
 
 ## Tests
 
-`npm test` runs 16 tests that cover scam detection (digital arrest, OTP requests vs genuine bank OTP SMS, jobs, a safe message), model output normalisation, the safety floor, input validation, the rate limiter, the Gemini success path, the offline fallback, and prompt-injection wrapping.
+`npm test` runs 29 tests that cover scam detection (digital arrest, OTP requests vs genuine bank OTP SMS, jobs, a safe message), model output normalisation, the safety floor, input validation, the rate limiter, the Gemini success path, the offline fallback, and prompt-injection wrapping.
