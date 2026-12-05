@@ -8,11 +8,18 @@
   <meta name="theme-color" content="#d9bc6c">
   <meta property="og:title" content="SecondEar: is this a scam?">
   <meta property="og:description" content="A calm second opinion while a scammer is still on the line.">
-  <link rel="icon" href="/favicon.svg?v=11" type="image/svg+xml">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://secondear-1097141934092.asia-south1.run.app/">
+  <meta property="og:image" content="https://secondear-1097141934092.asia-south1.run.app/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="SecondEar: Is this a scam? A STOP verdict with the scam stage bar.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/favicon.svg?v=13" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
-  <link rel="stylesheet" href="/styles.css?v=11">
+  <link rel="stylesheet" href="/styles.css?v=13">
 </head>
 <body>
   <a class="skip" href="#msg">Skip to the message box</a>
@@ -48,11 +55,11 @@
             <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 1 0-7 0v6A3.5 3.5 0 0 0 12 15Zm6-3.5a6 6 0 0 1-12 0H4a8 8 0 0 0 7 7.9V22h2v-2.6a8 8 0 0 0 7-7.9h-2Z" fill="currentColor"/></svg>
             <span id="listen-label">Listen to call</span>
           </button>
-          <label class="tool" for="shot-input">
+          <button type="button" id="shot-btn" class="tool">
             <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Zm1 2v8.6l4-4 3.5 3.5 2-2L19 17.6V7H5Zm11 3.2a1.7 1.7 0 1 1 0-3.4 1.7 1.7 0 0 1 0 3.4Z" fill="currentColor"/></svg>
             Add photo
-          </label>
-          <input type="file" id="shot-input" accept="image/png,image/jpeg,image/webp" class="sr-only">
+          </button>
+          <input type="file" id="shot-input" accept="image/png,image/jpeg,image/webp" class="sr-only" tabindex="-1" aria-hidden="true">
           <button type="button" id="check-btn" class="go">Check</button>
         </div>
       </div>
@@ -131,7 +138,7 @@
       <summary>Why</summary>
       <ul id="flags" class="flags"></ul>
     </details>
-    <details class="fold">
+    <details class="fold" id="todo">
       <summary>What to do now</summary>
       <ol id="steps" class="steps"></ol>
       <p id="never" class="never"></p>
@@ -173,12 +180,13 @@
       </div>
       <p id="family-error" class="error" hidden></p>
       <div class="dialog-actions">
+        <button type="button" id="family-clear" class="text-btn">Remove all</button>
         <button type="button" id="family-cancel" class="text-btn">Cancel</button>
-        <button type="submit" class="go">Save number</button>
+        <button type="submit" class="go">Save</button>
       </div>
     </form>
   </dialog>
 
-  <script src="/app.js?v=11" type="module"></script>
+  <script src="/app.js?v=13" type="module"></script>
 </body>
 </html>

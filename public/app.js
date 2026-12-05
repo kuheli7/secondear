@@ -12,8 +12,8 @@ const SAMPLES = {
 const WORD = { STOP: "STOP", CAREFUL: "CAREFUL", LOOKS_SAFE: "LOOKS OK" };
 
 // Optional modules (stage order, trusted circle). The page keeps working without them.
-const stagesMod = await import("./stages.js?v=11").catch(() => null);
-const circleMod = await import("./circle.js?v=11").catch(() => null);
+const stagesMod = await import("./stages.js?v=13").catch(() => null);
+const circleMod = await import("./circle.js?v=13").catch(() => null);
 const STAGE_ORDER = ["CONTACT", "FEAR", "ISOLATION", "PAYMENT"];
 const stageIndex = k => (stagesMod?.stageIndex ? stagesMod.stageIndex(k) : STAGE_ORDER.indexOf(k));
 const higherStage = (a, b) => (stagesMod?.higherStage ? stagesMod.higherStage(a, b) : (stageIndex(b) > stageIndex(a) ? b : a));
@@ -106,6 +106,8 @@ function render(a, { thinking, silent }) {
   }
   $("steps").replaceChildren(...a.do_now.map(t => { const li = document.createElement("li"); li.textContent = t; return li; }));
   $("never").textContent = a.never_do;
+  // On STOP, show the 1930 and report steps without an extra tap.
+  if (a.verdict === "STOP") $("todo").open = true;
 
   if (firstShow) $("result").scrollIntoView({ behavior: "smooth", block: "start" });
   if (!silent && !thinking) speak(a);
@@ -148,25 +150,52 @@ function speak(a) {
 }
 
 // ---------- Photo ----------
-$("shot-input").addEventListener("change", e => {
+const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
+const MAX_SIDE = 2000;
+
+// Phone screenshots are often over 4 MB. Shrink big ones in the browser instead of refusing them.
+async function shrinkImage(file) {
+  if (file.size <= 1.5 * 1024 * 1024 || !window.createImageBitmap) return null;
+  const bmp = await createImageBitmap(file);
+  const scale = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bmp.width * scale);
+  canvas.height = Math.round(bmp.height * scale);
+  canvas.getContext("2d").drawImage(bmp, 0, 0, canvas.width, canvas.height);
+  bmp.close?.();
+  return canvas.toDataURL("image/jpeg", 0.85);
+}
+const fileToDataUrl = file => new Promise((resolve, reject) => {
+  const reader = new FileReader();
+  reader.onload = () => resolve(String(reader.result));
+  reader.onerror = reject;
+  reader.readAsDataURL(file);
+});
+
+$("shot-input").addEventListener("change", async e => {
   const file = e.target.files?.[0];
   if (!file) return;
   if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) return showError("Use a PNG, JPG or WEBP photo.");
-  if (file.size > 4 * 1024 * 1024) return showError("That photo is too big. Use one under 4 MB.");
-  const reader = new FileReader();
-  reader.onload = () => {
-    state.image = { data: String(reader.result).split(",")[1], mime_type: file.type };
-    $("shot-img").src = reader.result;
+  try {
+    const url = (await shrinkImage(file).catch(() => null)) || await fileToDataUrl(file);
+    const [head, data] = url.split(",");
+    if (data.length * 0.75 > MAX_IMAGE_BYTES) return showError("That photo is too big. Try a smaller screenshot.");
+    state.image = { data, mime_type: head.slice(5, head.indexOf(";")) };
+    $("shot-img").src = url;
     $("shot-preview").hidden = false;
     hideError();
-  };
-  reader.readAsDataURL(file);
+  } catch {
+    showError("That photo could not be opened. Try another one.");
+  }
 });
-$("shot-remove").addEventListener("click", () => {
+function clearPhoto() {
   state.image = null;
   $("shot-preview").hidden = true;
   $("shot-input").value = "";
-});
+}
+$("shot-remove").addEventListener("click", clearPhoto);
+// A real button opens the hidden file picker, so keyboard and screen reader users get one clear control.
+$("shot-btn").addEventListener("click", () => $("shot-input").click());
 
 // ---------- Live call listening (browser speech service) ----------
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -199,11 +228,26 @@ function startListening() {
     }
     $("msg").value = heard + interim;
   };
-  recognizer.onerror = ev => {
-    if (ev.error === "not-allowed") { showError("Allow the microphone so SecondEar can listen."); stopListening(); }
+  // Errors that will not fix themselves stop listening with a plain message.
+  const FATAL = {
+    "not-allowed": "Allow the microphone so SecondEar can listen.",
+    "service-not-allowed": "Allow the microphone so SecondEar can listen.",
+    "audio-capture": "No microphone found. Put the call on speaker near this device, or type what they say.",
+    "network": "Listening needs the internet. You can type what they say instead.",
+    "language-not-supported": "Listening is not available here. You can type what they say instead."
   };
-  // Chrome stops after silence: restart while still listening.
-  recognizer.onend = () => { if (state.listening) { try { recognizer.start(); } catch { /* already running */ } } };
+  recognizer.onerror = ev => {
+    if (FATAL[ev.error]) { showError(FATAL[ev.error]); stopListening(); }
+  };
+  // Chrome stops after silence: restart while still listening, but never in a tight loop.
+  let restarts = [];
+  recognizer.onend = () => {
+    if (!state.listening) return;
+    const now = Date.now();
+    restarts = restarts.filter(t => now - t < 10000).concat(now);
+    if (restarts.length > 5) { showError("Listening keeps stopping. You can type what they say instead."); return stopListening(); }
+    try { recognizer.start(); } catch { /* already running */ }
+  };
 
   recognizer.start();
   state.listening = true;
@@ -321,7 +365,7 @@ function renderCircle(a) {
   const more = $("more-calls");
   more.replaceChildren();
   if (first && risky) {
-    for (const p of people.slice(1, 3)) {
+    for (const p of people.slice(1)) {
       const link = document.createElement("a");
       link.className = "tool";
       link.href = telLink(p);
@@ -334,6 +378,15 @@ function renderCircle(a) {
       sms.href = circleMod.smsAllLink(people, circleMod.alertMessage(a));
       sms.textContent = "Tell everyone";
       more.append(sms);
+    }
+    if (circleMod && a.verdict === "STOP") {
+      const wa = document.createElement("a");
+      wa.className = "tool";
+      wa.href = circleMod.whatsappLink(first, circleMod.alertMessage(a));
+      wa.target = "_blank";
+      wa.rel = "noopener noreferrer";
+      wa.textContent = `WhatsApp ${firstName(first)}`;
+      more.append(wa);
     }
   }
   if (first) {
@@ -371,6 +424,7 @@ function openCircle() {
   $("codeword-wrap").hidden = !circleMod;
   $("code-word").value = codeWord || "";
   $("family-error").hidden = true;
+  $("family-clear").hidden = !people.length;
   $("family-dialog").showModal();
   $("circle-rows").querySelector("input")?.focus();
 }
@@ -378,21 +432,31 @@ function openCircle() {
 $("family-btn").addEventListener("click", openCircle);
 $("add-person").addEventListener("click", () => addRow());
 $("family-cancel").addEventListener("click", () => $("family-dialog").close());
+function saveFamily(people, codeWord) {
+  if (circleMod) circleMod.saveCircle(localStorage, { people, codeWord });
+  else localStorage.setItem("secondear.trusted", JSON.stringify(people[0] || null));
+  if (!people.length) localStorage.removeItem("secondear.trusted");
+  renderCircle(state.lastAnswer);
+}
+$("family-clear").addEventListener("click", () => {
+  saveFamily([], "");
+  $("family-dialog").close();
+  $("family-btn").focus();
+});
 $("family-form").addEventListener("submit", e => {
   const people = [...$("circle-rows").children].map(row => {
     const [nameIn, phoneIn] = row.querySelectorAll("input");
     return { name: nameIn.value.trim().slice(0, 40), phone: phoneIn.value.replace(/[^\d+]/g, "").slice(0, 15) };
   }).filter(p => p.name || p.phone);
   const bad = people.find(p => p.phone.length < 8);
-  if (!people.length || bad) {
+  if (bad) {
     e.preventDefault();
-    $("family-error").textContent = bad ? `Enter the full phone number for ${bad.name || "each person"}.` : "Add at least one phone number.";
+    $("family-error").textContent = `Enter the full phone number for ${bad.name || "each person"}.`;
     $("family-error").hidden = false;
     return;
   }
-  if (circleMod) circleMod.saveCircle(localStorage, { people, codeWord: $("code-word").value.trim() });
-  else localStorage.setItem("secondear.trusted", JSON.stringify(people[0]));
-  renderCircle(state.lastAnswer);
+  // Saving with every row empty clears the family list.
+  saveFamily(people, people.length ? $("code-word").value.trim() : "");
 });
 
 // ---------- Wiring ----------
@@ -404,6 +468,7 @@ $("msg").addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey 
 $("speak-btn").addEventListener("click", () => speak(state.lastAnswer));
 document.querySelectorAll("[data-sample]").forEach(b => b.addEventListener("click", () => {
   if (state.demo) stopDemo();
+  clearPhoto();
   $("msg").value = SAMPLES[b.dataset.sample];
   check();
 }));

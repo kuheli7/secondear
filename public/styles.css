@@ -149,9 +149,10 @@ h1 { font-size: clamp(2.6rem, 10vw, 4.2rem); line-height: 1; letter-spacing: -.0
 
 /* Stage bar: how far the scam script has got */
 .stages { list-style: none; margin: 0 0 16px; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; font-size: .82rem; }
-.stages li { padding-top: 8px; border-top: 4px solid rgba(255,255,255,.28); opacity: .7; transition: border-color .4s ease, opacity .4s ease; }
+/* Unreached steps differ by their faint bar only, so the label text keeps full contrast. */
+.stages li { padding-top: 8px; border-top: 4px solid rgba(255,255,255,.28); transition: border-color .4s ease; }
 .CAREFUL .stages li { border-top-color: rgba(36,34,31,.22); }
-.stages li.on { border-top-color: currentColor; opacity: 1; }
+.stages li.on { border-top-color: currentColor; }
 .stages li.now { font-weight: 700; }
 
 /* Trusted circle */
@@ -174,3 +175,4 @@ h1 { font-size: clamp(2.6rem, 10vw, 4.2rem); line-height: 1; letter-spacing: -.0
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+#family-clear { margin-right: auto; }
