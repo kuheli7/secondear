@@ -12,8 +12,8 @@ const SAMPLES = {
 const WORD = { STOP: "STOP", CAREFUL: "CAREFUL", LOOKS_SAFE: "LOOKS OK" };
 
 // Optional modules (stage order, trusted circle). The page keeps working without them.
-const stagesMod = await import("./stages.js?v=16").catch(() => null);
-const circleMod = await import("./circle.js?v=16").catch(() => null);
+const stagesMod = await import("./stages.js?v=17").catch(() => null);
+const circleMod = await import("./circle.js?v=17").catch(() => null);
 const STAGE_ORDER = ["CONTACT", "FEAR", "ISOLATION", "PAYMENT"];
 const stageIndex = k => (stagesMod?.stageIndex ? stagesMod.stageIndex(k) : STAGE_ORDER.indexOf(k));
 const higherStage = (a, b) => (stagesMod?.higherStage ? stagesMod.higherStage(a, b) : (stageIndex(b) > stageIndex(a) ? b : a));
@@ -152,7 +152,7 @@ function speak(a) {
 }
 
 // ---------- Photo ----------
-const DANGER_WORDS = /(otp|pin|cvv|digits|code|anydesk|teamviewer|arrest|transfer|send money|safe account|kyc)/i;
+const DANGER_WORDS = /\b(otp|pin|cvv|digits|code|anydesk|teamviewer|arrest|transfer|send money|safe account|kyc)\b/i;
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 const MAX_SIDE = 2000;
 
