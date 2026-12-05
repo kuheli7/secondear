@@ -9,6 +9,10 @@ Stage chosen: **The Hook**, the moment a scammer builds panic and trust and push
 
 <p><img src="docs/screenshot.png" width="300" alt="SecondEar home screen on a phone: Is this a scam? with message box, Listen to call, Add photo and example buttons"> <img src="public/og.png" width="480" alt="A STOP verdict with the four-step scam stage bar and the next move the scammer will ask for"></p>
 
+## Chosen vertical
+
+**Fraud Shield: Fighting AI-Powered Scams**, the *hook* stage: the moment a scared, rushed person is on a call or reading a message, before any money or data is lost. Persona: elderly parents, first-time smartphone users, students and job seekers.
+
 ## The problem
 
 Scams in India no longer look like scams. A "CBI officer" on video call says you are under *digital arrest*. A "bank" SMS says your KYC expired. A voice that sounds exactly like your son says he had an accident. The people hit hardest are elderly parents, first-time smartphone users, students and job seekers. They are scared and rushed, and they have nobody to ask while the caller is still on the line.
@@ -37,7 +41,7 @@ Scams in India no longer look like scams. A "CBI officer" on video call says you
 | **Build in English** | All UI, prompts, code and docs are in English. Common Hinglish speakerphone phrases are still detected |
 | Security and testing | Server-side key, prompt-injection fencing, safety floor, input limits, rate limit, 53 automated tests in CI |
 
-## Prompting and AI design strategy
+## Approach and logic (prompting and AI design)
 
 1. **Predict the script, not just the label.** The schema asks Gemini for `next_move` (the scammer's next likely demand) and `say_this` (calm words to end the call), so detection turns into escape instructions.
 2. **Track the hook stage.** Both the offline engine and Gemini return the furthest stage reached (`CONTACT`, `FEAR`, `ISOLATION`, `PAYMENT`). `higherStage()` merges them so the stage never goes backwards during a live call.
@@ -80,6 +84,14 @@ Browser (HTML/CSS/JS, no build)
                            ├─ safety floor and stage merge with the offline engine
                            └─ offline fallback if Gemini is unavailable
 ```
+
+## Assumptions
+
+- The person can type or paste a message, upload a screenshot, or hold a second phone or laptop near the speakerphone. Mobile browsers cannot hear a call on the same phone.
+- The interface is in English, as the challenge requires. Common Hinglish scam phrases are still detected.
+- Gemini can be slow or unavailable, so the offline rules always give an instant answer and act as a safety floor.
+- Family contacts and the code word stay on the device (localStorage). The server stores nothing, and Gemini calls use `store: false`.
+- 1930 and cybercrime.gov.in are the official Indian channels for reporting cyber fraud.
 
 ## Google services used
 
