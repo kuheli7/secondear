@@ -12,8 +12,8 @@ const SAMPLES = {
 const WORD = { STOP: "STOP", CAREFUL: "CAREFUL", LOOKS_SAFE: "LOOKS OK" };
 
 // Optional modules (stage order, trusted circle). The page keeps working without them.
-const stagesMod = await import("./stages.js?v=15").catch(() => null);
-const circleMod = await import("./circle.js?v=15").catch(() => null);
+const stagesMod = await import("./stages.js?v=16").catch(() => null);
+const circleMod = await import("./circle.js?v=16").catch(() => null);
 const STAGE_ORDER = ["CONTACT", "FEAR", "ISOLATION", "PAYMENT"];
 const stageIndex = k => (stagesMod?.stageIndex ? stagesMod.stageIndex(k) : STAGE_ORDER.indexOf(k));
 const higherStage = (a, b) => (stagesMod?.higherStage ? stagesMod.higherStage(a, b) : (stageIndex(b) > stageIndex(a) ? b : a));
@@ -39,7 +39,8 @@ async function check({ mode = "message", silent = false } = {}) {
   $("result").setAttribute("aria-busy", "true");
 
   state.gotDeep = false;
-  if (text) {
+  // The instant check reads text only, so skip it when a screenshot is attached.
+  if (text && !state.image) {
     postJSON("/api/quick", { text, mode })
       .then(a => { if (id === state.requestId && !state.gotDeep) render(a, { thinking: true, silent }); })
       .catch(() => {});
@@ -151,6 +152,7 @@ function speak(a) {
 }
 
 // ---------- Photo ----------
+const DANGER_WORDS = /(otp|pin|cvv|digits|code|anydesk|teamviewer|arrest|transfer|send money|safe account|kyc)/i;
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 const MAX_SIDE = 2000;
 
@@ -266,14 +268,16 @@ function startListening() {
   setLive(true, "Listening. Keep the call on speaker.");
 
   checkTimer = setInterval(() => {
-    const newWords = heard.slice(lastCheckedLen).trim().split(/\s+/).filter(Boolean).length;
-    if (newWords < 8) return;
+    const fresh = heard.slice(lastCheckedLen);
+    const newWords = fresh.trim().split(/\s+/).filter(Boolean).length;
+    // Check after 8 new words, or at once if a short danger phrase was heard ("share your OTP").
+    if (newWords < 8 && !(newWords && DANGER_WORDS.test(fresh))) return;
     lastCheckedLen = heard.length;
     check({ mode: "call", silent: true }).then(() => {
       const a = state.lastAnswer;
       if (a?.verdict === "STOP" && !state.warned) { state.warned = true; raiseAlarm(); speak(a); }
     });
-  }, 8000);
+  }, 4000);
 }
 
 function stopListening() {

@@ -83,3 +83,9 @@ test("hedged request: the backup model starts at once when the first fails", asy
   assert.equal(calls.length, 2);
   assert.ok(Date.now() - t < 2000, "backup should not wait for the hedge delay");
 });
+
+test("offline: a screenshot with a harmless question is never called safe", async () => {
+  const r = await analyze({ text: "What does this say?", image: { data: "aGk=", mime_type: "image/png" } }, { client: null });
+  assert.equal(r.source, "offline");
+  assert.equal(r.verdict, "CAREFUL");
+});

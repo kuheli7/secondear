@@ -19,3 +19,8 @@ test("a plain OTP SMS that says do not share is not STOP", () => {
   assert.notEqual(r.verdict, "STOP");
   assert.equal(r.hard_flag, false);
 });
+
+test("an indirect request to read out the received numbers is an OTP request", () => {
+  const r = scanText("Could you read out the numbers you just received so I can reverse that charge?");
+  assert.equal(r.verdict, "STOP");
+});
