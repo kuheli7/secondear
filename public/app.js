@@ -10,7 +10,14 @@ const SAMPLES = {
 };
 
 const WORD = { STOP: "STOP", CAREFUL: "CAREFUL", LOOKS_SAFE: "LOOKS OK" };
-const state = { image: null, requestId: 0, lastAnswer: null, listening: false, speaking: false, demo: false, warned: false, gotDeep: false };
+
+// Optional modules (stage order, trusted circle). The page keeps working without them.
+const stagesMod = await import("./stages.js?v=11").catch(() => null);
+const circleMod = await import("./circle.js?v=11").catch(() => null);
+const STAGE_ORDER = ["CONTACT", "FEAR", "ISOLATION", "PAYMENT"];
+const stageIndex = k => (stagesMod?.stageIndex ? stagesMod.stageIndex(k) : STAGE_ORDER.indexOf(k));
+const higherStage = (a, b) => (stagesMod?.higherStage ? stagesMod.higherStage(a, b) : (stageIndex(b) > stageIndex(a) ? b : a));
+const state = { image: null, requestId: 0, lastAnswer: null, listening: false, speaking: false, demo: false, warned: false, gotDeep: false, stage: null };
 
 // ---------- Checking: instant offline answer, then Gemini ----------
 async function postJSON(url, body) {
@@ -24,6 +31,7 @@ async function check({ mode = "message", silent = false } = {}) {
   const text = $("msg").value.trim();
   if (!text && !state.image) return showError("Paste the message or add a photo first.");
   hideError();
+  if (!silent && mode === "message") state.stage = null;
   const id = ++state.requestId;
   const btn = $("check-btn");
   btn.disabled = true;
@@ -69,6 +77,9 @@ function render(a, { thinking, silent }) {
   $("scam-type").textContent = a.verdict === "LOOKS_SAFE" ? "" : a.scam_type;
   $("source").textContent = thinking ? "Quick check. Gemini is reading…" : a.source === "gemini" ? "Checked by Gemini" : "Offline check";
 
+  renderStages(a);
+  renderCircle(a);
+
   // A normal message needs no "hang up" advice.
   $("advice").hidden = a.verdict === "LOOKS_SAFE";
   $("next-move").textContent = a.next_move;
@@ -98,6 +109,25 @@ function render(a, { thinking, silent }) {
 
   if (firstShow) $("result").scrollIntoView({ behavior: "smooth", block: "start" });
   if (!silent && !thinking) speak(a);
+}
+
+// Stage bar: never moves backwards during one check, live call or demo.
+function renderStages(a) {
+  const bar = $("stages");
+  if (a.verdict === "LOOKS_SAFE" || !a.stage || stageIndex(a.stage) < 0) {
+    if (a.verdict === "LOOKS_SAFE") state.stage = null;
+    bar.hidden = !state.stage;
+    if (!state.stage) return;
+  } else {
+    state.stage = higherStage(state.stage, a.stage);
+  }
+  bar.hidden = false;
+  const now = stageIndex(state.stage);
+  bar.querySelectorAll("li").forEach((li, i) => {
+    li.classList.toggle("on", i <= now);
+    li.classList.toggle("now", i === now);
+    if (i === now) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
+  });
 }
 
 // ---------- Read aloud ----------
@@ -178,6 +208,7 @@ function startListening() {
   recognizer.start();
   state.listening = true;
   state.warned = false;
+  state.stage = null;
   $("listen-btn").setAttribute("aria-pressed", "true");
   $("listen-label").textContent = "Stop listening";
   setLive(true, "Listening. Keep the call on speaker.");
@@ -234,6 +265,7 @@ function runDemo() {
   if (state.listening) stopListening();
   state.demo = true;
   state.warned = false;
+  state.stage = null;
   $("demo-btn").setAttribute("aria-pressed", "true");
   $("demo-label").textContent = "Stop the demo";
   $("msg").value = "";
@@ -262,33 +294,105 @@ function runDemo() {
 }
 $("demo-btn").addEventListener("click", runDemo);
 
-// ---------- Family number ----------
-function getFamily() {
-  try { return JSON.parse(localStorage.getItem("secondear.trusted") || "null"); } catch { return null; }
+// ---------- Trusted circle (falls back to one number without circle.js) ----------
+const MAX_PEOPLE = circleMod?.MAX_PEOPLE || 1;
+const ROWS_SHOWN = circleMod ? (circleMod.RECOMMENDED || 3) : 1;
+
+function loadPeople() {
+  if (circleMod) return circleMod.loadCircle(localStorage);
+  let f = null;
+  try { f = JSON.parse(localStorage.getItem("secondear.trusted") || "null"); } catch { /* ignore */ }
+  return { people: f?.phone ? [f] : [], codeWord: "" };
 }
-function showFamily() {
-  const f = getFamily();
-  $("family-label").textContent = f?.phone ? `Call ${f.name || "family"}` : "Add family number";
+const telLink = p => (circleMod ? circleMod.callLink(p) : `tel:${p.phone}`);
+const firstName = p => p.name || p.phone;
+
+function renderCircle(a) {
+  const { people, codeWord } = loadPeople();
+  const risky = a ? a.verdict !== "LOOKS_SAFE" : false;
+  const first = people[0];
+  $("first-call").hidden = !first;
+  $("family-btn").hidden = Boolean(first);
+  if (first) {
+    $("first-call").href = telLink(first);
+    $("first-label").textContent = `Call ${firstName(first)}`;
+  }
+
+  const more = $("more-calls");
+  more.replaceChildren();
+  if (first && risky) {
+    for (const p of people.slice(1, 3)) {
+      const link = document.createElement("a");
+      link.className = "tool";
+      link.href = telLink(p);
+      link.textContent = `No answer? Call ${firstName(p)}`;
+      more.append(link);
+    }
+    if (circleMod && people.length > 1 && a.verdict === "STOP") {
+      const sms = document.createElement("a");
+      sms.className = "tool";
+      sms.href = circleMod.smsAllLink(people, circleMod.alertMessage(a));
+      sms.textContent = "Tell everyone";
+      more.append(sms);
+    }
+  }
+  if (first) {
+    const edit = document.createElement("button");
+    edit.type = "button";
+    edit.className = "text-btn";
+    edit.textContent = "Edit family";
+    edit.addEventListener("click", openCircle);
+    more.append(edit);
+  }
+  more.hidden = !more.children.length;
+  $("codeword-note").hidden = !(circleMod && a && codeWord && circleMod.needsCodeWord(a));
 }
-$("family-btn").addEventListener("click", () => {
-  const f = getFamily();
-  if (f?.phone) { window.location.href = `tel:${f.phone}`; return; }
+
+function addRow(person = {}) {
+  const rows = $("circle-rows");
+  const n = rows.children.length + 1;
+  const row = document.createElement("div");
+  row.className = "circle-row";
+  row.innerHTML = `<span aria-hidden="true">${n}</span><input type="text" maxlength="40" autocomplete="off" placeholder="Name"><input type="tel" maxlength="15" inputmode="tel" autocomplete="off" placeholder="Phone number">`;
+  const [nameIn, phoneIn] = row.querySelectorAll("input");
+  nameIn.setAttribute("aria-label", `Name ${n}`);
+  phoneIn.setAttribute("aria-label", `Phone number ${n}`);
+  nameIn.value = person.name || "";
+  phoneIn.value = person.phone || "";
+  rows.append(row);
+  $("add-person").hidden = rows.children.length >= MAX_PEOPLE;
+}
+
+function openCircle() {
+  const { people, codeWord } = loadPeople();
+  $("circle-rows").replaceChildren();
+  const count = Math.min(MAX_PEOPLE, Math.max(ROWS_SHOWN, people.length));
+  for (let i = 0; i < count; i++) addRow(people[i]);
+  $("codeword-wrap").hidden = !circleMod;
+  $("code-word").value = codeWord || "";
   $("family-error").hidden = true;
   $("family-dialog").showModal();
-  $("family-name").focus();
-});
+  $("circle-rows").querySelector("input")?.focus();
+}
+
+$("family-btn").addEventListener("click", openCircle);
+$("add-person").addEventListener("click", () => addRow());
 $("family-cancel").addEventListener("click", () => $("family-dialog").close());
 $("family-form").addEventListener("submit", e => {
-  const name = $("family-name").value.trim().slice(0, 40);
-  const phone = $("family-phone").value.replace(/[^\d+]/g, "").slice(0, 15);
-  if (phone.length < 8) {
+  const people = [...$("circle-rows").children].map(row => {
+    const [nameIn, phoneIn] = row.querySelectorAll("input");
+    return { name: nameIn.value.trim().slice(0, 40), phone: phoneIn.value.replace(/[^\d+]/g, "").slice(0, 15) };
+  }).filter(p => p.name || p.phone);
+  const bad = people.find(p => p.phone.length < 8);
+  if (!people.length || bad) {
     e.preventDefault();
-    $("family-error").textContent = "Enter the full phone number.";
+    $("family-error").textContent = bad ? `Enter the full phone number for ${bad.name || "each person"}.` : "Add at least one phone number.";
     $("family-error").hidden = false;
     return;
   }
-  localStorage.setItem("secondear.trusted", JSON.stringify({ name, phone }));
-  showFamily();
+  if (circleMod) circleMod.saveCircle(localStorage, { people, codeWord: $("code-word").value.trim() });
+  else localStorage.setItem("secondear.trusted", JSON.stringify(people[0]));
+  renderCircle(state.lastAnswer);
 });
 
 // ---------- Wiring ----------
@@ -303,4 +407,4 @@ document.querySelectorAll("[data-sample]").forEach(b => b.addEventListener("clic
   $("msg").value = SAMPLES[b.dataset.sample];
   check();
 }));
-showFamily();
+renderCircle(null);

@@ -8,11 +8,11 @@
   <meta name="theme-color" content="#d9bc6c">
   <meta property="og:title" content="SecondEar: is this a scam?">
   <meta property="og:description" content="A calm second opinion while a scammer is still on the line.">
-  <link rel="icon" href="/favicon.svg?v=10" type="image/svg+xml">
+  <link rel="icon" href="/favicon.svg?v=11" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
-  <link rel="stylesheet" href="/styles.css?v=10">
+  <link rel="stylesheet" href="/styles.css?v=11">
 </head>
 <body>
   <a class="skip" href="#msg">Skip to the message box</a>
@@ -84,6 +84,12 @@
       </div>
       <h2 id="verdict-word" class="word"></h2>
       <p id="headline" class="headline"></p>
+      <ol id="stages" class="stages" aria-label="How far the scam has got" hidden>
+        <li data-stage="CONTACT">Contact</li>
+        <li data-stage="FEAR">Fear</li>
+        <li data-stage="ISOLATION">Cut off</li>
+        <li data-stage="PAYMENT">Payment</li>
+      </ol>
       <div class="verdict-foot">
         <span id="scam-type" class="kind"></span>
         <button type="button" id="speak-btn" class="hear">
@@ -109,11 +115,17 @@
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.1.37 2.3.57 3.6.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1l-2.2 2.2Z" fill="currentColor"/></svg>
         Call 1930
       </a>
+      <a id="first-call" class="call" href="#" hidden>
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm0 2c-4.4 0-8 2.2-8 5v2h16v-2c0-2.8-3.6-5-8-5Z" fill="currentColor"/></svg>
+        <span id="first-label"></span>
+      </a>
       <button type="button" id="family-btn" class="call">
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm0 2c-4.4 0-8 2.2-8 5v2h16v-2c0-2.8-3.6-5-8-5Z" fill="currentColor"/></svg>
-        <span id="family-label">Add family number</span>
+        <span id="family-label">Add family</span>
       </button>
     </div>
+    <div id="more-calls" class="more" hidden></div>
+    <p id="codeword-note" class="codeword" hidden>Ask them for your family code word.</p>
 
     <details class="fold">
       <summary>Why</summary>
@@ -151,11 +163,14 @@
 
   <dialog id="family-dialog" class="dialog" aria-labelledby="family-title">
     <form id="family-form" method="dialog">
-      <h2 id="family-title">Family number</h2>
-      <label for="family-name">Name</label>
-      <input id="family-name" type="text" maxlength="40" autocomplete="off" placeholder="Riya">
-      <label for="family-phone">Phone number</label>
-      <input id="family-phone" type="tel" maxlength="15" inputmode="tel" autocomplete="off" placeholder="98xxxxxxxx">
+      <h2 id="family-title">Trusted family</h2>
+      <p class="dialog-hint">We call them in this order.</p>
+      <div id="circle-rows" class="circle-rows"></div>
+      <button type="button" id="add-person" class="text-btn">Add another</button>
+      <div id="codeword-wrap">
+        <label for="code-word">Family code word</label>
+        <input id="code-word" type="text" maxlength="30" autocomplete="off" placeholder="Only your family knows it">
+      </div>
       <p id="family-error" class="error" hidden></p>
       <div class="dialog-actions">
         <button type="button" id="family-cancel" class="text-btn">Cancel</button>
@@ -164,6 +179,6 @@
     </form>
   </dialog>
 
-  <script src="/app.js?v=10" type="module"></script>
+  <script src="/app.js?v=11" type="module"></script>
 </body>
 </html>

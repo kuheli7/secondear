@@ -147,6 +147,23 @@ h1 { font-size: clamp(2.6rem, 10vw, 4.2rem); line-height: 1; letter-spacing: -.0
 .dialog-actions { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 18px; }
 .dialog-actions .go { margin-left: 0; }
 
+/* Stage bar: how far the scam script has got */
+.stages { list-style: none; margin: 0 0 16px; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; font-size: .82rem; }
+.stages li { padding-top: 8px; border-top: 4px solid rgba(255,255,255,.28); opacity: .7; transition: border-color .4s ease, opacity .4s ease; }
+.CAREFUL .stages li { border-top-color: rgba(36,34,31,.22); }
+.stages li.on { border-top-color: currentColor; opacity: 1; }
+.stages li.now { font-weight: 700; }
+
+/* Trusted circle */
+.more { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.more .tool { text-decoration: none; background: var(--paper); }
+.codeword { margin: 12px 0 0; padding: 12px 16px; border-radius: var(--r-md); background: var(--paper); border-left: 4px solid var(--careful); }
+.dialog-hint { margin: -4px 0 8px; color: var(--ink-2); font-size: .9rem; }
+.circle-rows { display: grid; gap: 8px; margin-bottom: 4px; }
+.circle-row { display: grid; grid-template-columns: 22px 1fr 1fr; gap: 8px; align-items: center; }
+.circle-row span { color: var(--ink-2); font-size: .9rem; }
+.dialog .circle-row input { min-height: 48px; }
+
 @media (max-width: 600px) {
   :root { font-size: 18px; }
   .advice, .calls, .rule-list { grid-template-columns: 1fr; }
