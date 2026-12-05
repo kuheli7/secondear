@@ -59,3 +59,14 @@ test("analyze returns stage and scam_key from Gemini, and none for a safe verdic
   assert.equal(safe.stage, null);
   assert.equal(safe.scam_key, "NONE");
 });
+
+test("screenshots get the safety floor from the text Gemini read", async () => {
+  const img = { data: "aGVsbG8=", mime_type: "image/png" };
+  const r = await analyze({ text: "", image: img }, { client: fakeClient({ ...base, verdict: "LOOKS_SAFE", risk_score: 5, stage: "NONE", scam_key: "NONE", extracted_text: "Your KYC expired. Share the OTP with our executive." }) });
+  assert.equal(r.verdict, "STOP");
+  assert.equal(r.stage, "PAYMENT");
+  assert.ok(!("extracted_text" in r));
+  const plain = await analyze({ text: "See you at 6" }, { client: fakeClient({ ...base, verdict: "LOOKS_SAFE", stage: "NONE", scam_key: "NONE", extracted_text: "Share the OTP" }) });
+  assert.equal(plain.verdict, "LOOKS_SAFE");
+  assert.ok(!("extracted_text" in plain));
+});
