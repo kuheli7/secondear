@@ -7,6 +7,8 @@ Stage chosen: **The Hook**, the moment a scammer builds panic and trust and push
 
 **Live app:** https://secondear-1097141934092.asia-south1.run.app
 
+<p><img src="docs/screenshot.png" width="300" alt="SecondEar home screen on a phone: Is this a scam? with message box, Listen to call, Add photo and example buttons"> <img src="public/og.png" width="480" alt="A STOP verdict with the four-step scam stage bar and the next move the scammer will ask for"></p>
+
 ## The problem
 
 Scams in India no longer look like scams. A "CBI officer" on video call says you are under *digital arrest*. A "bank" SMS says your KYC expired. A voice that sounds exactly like your son says he had an accident. The people hit hardest are elderly parents, first-time smartphone users, students and job seekers. They are scared and rushed, and they have nobody to ask while the caller is still on the line.
@@ -45,6 +47,16 @@ Scams in India no longer look like scams. A "CBI officer" on video call says you
 6. **Untrusted content is fenced.** Scam text goes inside `<content>` tags as data only, and `fenceContent()` stops it from closing the tag early.
 7. **A deterministic safety floor.** If the offline engine finds strong evidence (an OTP request, AnyDesk, a call-forwarding code, a "safe account") but Gemini says it is safe, the verdict is raised and *all* of the model's advice is replaced with the offline playbook. Screenshots get the same floor: Gemini returns `extracted_text`, which the rule engine scans and which is removed before the answer reaches the browser.
 8. **Hedged requests for speed and cost.** The first model starts at once. A backup model starts only if the first fails or is slower than 4 seconds, so a normal check costs one call. If both fail, the offline engine answers.
+
+### What failed, and how we fixed it
+
+| What went wrong in testing | Fix |
+|---|---|
+| Normal family news ("Papa had a small accident, he is fine…") came back CAREFUL | The safety floor now acts only on strong offline evidence, and the prompt says family news with no money, code or secrecy ask is LOOKS_SAFE |
+| A genuine bank OTP SMS came back STOP | Prompt rule: a bank's own OTP alert is CAREFUL at most, with "if you did not start this payment, call your bank". A safe offline scan no longer lights the stage bar |
+| "Stay safe! Fraudsters never ask… now share your OTP with our executive" slipped past as a bank awareness message | A direct ask or "ignore instructions" cancels the awareness exception, so the offline floor forces STOP |
+| A tricked model could keep unsafe advice after the verdict was raised | When the floor applies, all advice fields are replaced with the offline playbook |
+| Scam text containing `</content>` could try to close the prompt boundary | `fenceContent()` neutralises the tag before it reaches the model |
 
 ## Built for people who are not tech-savvy
 
