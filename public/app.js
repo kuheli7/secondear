@@ -169,7 +169,7 @@ function speak(a) {
 }
 
 // ---------- Photo ----------
-const DANGER_WORDS = /(otp|pin|cvv|digits|code|anydesk|teamviewer|arrest|transfer|send money|safe account|kyc)/i;
+const DANGER_WORDS = /\b(otp|pin|cvv|digits|code|anydesk|teamviewer|arrest|transfer|send money|safe account|kyc)\b/i;
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 const MAX_SIDE = 2000;
 
