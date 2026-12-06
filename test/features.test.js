@@ -357,3 +357,30 @@ test("unreadMediaAnswer localizes audio and screenshot fallbacks cleanly", () =>
   assert.match(knAudio.next_move, /\p{Script=Kannada}/u);
 });
 
+
+test("follow-up questions are translated per scam type but keep the English verdicts", async () => {
+  const { CLARIFIERS, clarifierFor } = await import("../public/rules.js");
+  const { LOCAL_CLARIFIERS } = await import("../public/clarifiers-i18n.js");
+  const scripts = { hi: /\p{Script=Devanagari}/u, bn: /\p{Script=Bengali}/u, ta: /\p{Script=Tamil}/u, kn: /\p{Script=Kannada}/u, te: /\p{Script=Telugu}/u };
+  const specific = Object.keys(CLARIFIERS).filter(k => k !== "DEFAULT");
+  for (const [lang, script] of Object.entries(scripts)) {
+    for (const key of specific) {
+      const local = clarifierFor(key, lang);
+      assert.equal(local.yes_verdict, CLARIFIERS[key].yes_verdict, `${lang} ${key} yes`);
+      assert.equal(local.no_verdict, CLARIFIERS[key].no_verdict, `${lang} ${key} no`);
+      for (const field of ["question", "yes_note", "no_note"]) {
+        assert.match(local[field], script, `${lang} ${key} ${field}`);
+      }
+    }
+    // Scam types without their own question get the general one, which never says LOOKS_SAFE.
+    const general = clarifierFor("DIGITAL_ARREST", lang);
+    assert.equal(general.yes_verdict, CLARIFIERS.DEFAULT.yes_verdict);
+    assert.equal(general.no_verdict, CLARIFIERS.DEFAULT.no_verdict);
+    assert.match(general.question, script);
+  }
+  // The translation file holds wording only, never verdicts.
+  for (const byKey of Object.values(LOCAL_CLARIFIERS)) {
+    for (const words of Object.values(byKey)) assert.deepEqual(Object.keys(words).sort(), ["no_note", "question", "yes_note"]);
+  }
+  assert.deepEqual(clarifierFor("KYC_BANK", "en"), CLARIFIERS.KYC_BANK);
+});

@@ -18,13 +18,13 @@ const WORD = { STOP: "Do not reply.", CAREFUL: "Be careful.", LOOKS_SAFE: "Looks
 const RISK = { STOP: "High risk", CAREFUL: "Use caution", LOOKS_SAFE: "Low risk" };
 
 // Optional modules. The page keeps working without them.
-const stagesMod = await import("./stages.js?v=32").catch(() => null);
-const circleMod = await import("./circle.js?v=32").catch(() => null);
-const guidedMod = await import("./guided.js?v=32").catch(() => null);
-const rulesMod = await import("./rules.js?v=32").catch(() => null);
-const i18nMod = await import("./i18n.js?v=32").catch(() => null);
-const panicMod = await import("./panic.js?v=32").catch(() => null);
-const voiceMod = await import("./voice.js?v=32").catch(() => null);
+const stagesMod = await import("./stages.js?v=33").catch(() => null);
+const circleMod = await import("./circle.js?v=33").catch(() => null);
+const guidedMod = await import("./guided.js?v=33").catch(() => null);
+const rulesMod = await import("./rules.js?v=33").catch(() => null);
+const i18nMod = await import("./i18n.js?v=33").catch(() => null);
+const panicMod = await import("./panic.js?v=33").catch(() => null);
+const voiceMod = await import("./voice.js?v=33").catch(() => null);
 const STAGE_ORDER = ["CONTACT", "FEAR", "ISOLATION", "PAYMENT"];
 const stageIndex = k => (stagesMod?.stageIndex ? stagesMod.stageIndex(k) : STAGE_ORDER.indexOf(k));
 const higherStage = (a, b) => (stagesMod?.higherStage ? stagesMod.higherStage(a, b) : (stageIndex(b) > stageIndex(a) ? b : a));

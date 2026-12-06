@@ -2,6 +2,7 @@
 // Runs on every request. It is the safety floor when Gemini says "safe" but the
 // message contains a hard red flag, and the full answer when Gemini or the network is unreachable.
 import { higherStage } from "./stages.js";
+import { LOCAL_CLARIFIERS } from "./clarifiers-i18n.js";
 
 export const SCAM_TYPES = {
   DIGITAL_ARREST: "Digital arrest / fake police or CBI",
@@ -295,10 +296,18 @@ export const CLARIFIERS = {
   }
 };
 
+/**
+ * The yes/no follow-up for a CAREFUL verdict, in the user's language.
+ * Only the wording is translated: the verdicts always come from the English CLARIFIERS,
+ * so a translation can never make an answer look safer than the English one.
+ */
 export function clarifierFor(scamKey, lang = "en") {
-  const local = OFFLINE_COPY[lang];
-  if (local?.clarifier) return local.clarifier;
-  return CLARIFIERS[scamKey] || CLARIFIERS.DEFAULT;
+  const base = CLARIFIERS[scamKey] || CLARIFIERS.DEFAULT;
+  if (lang === "en") return base;
+  const words = LOCAL_CLARIFIERS[lang]?.[scamKey];
+  if (words) return { ...base, question: words.question, yes_note: words.yes_note, no_note: words.no_note };
+  // Scam types without their own question use the general one, which matches CLARIFIERS.DEFAULT.
+  return OFFLINE_COPY[lang]?.clarifier || base;
 }
 
 export const GENERAL_STEPS = [

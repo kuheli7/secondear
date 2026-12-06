@@ -131,7 +131,7 @@ flowchart LR
 npm install
 cp .env.example .env   # then add your Gemini key (and optional REDIS_REST_URL/TOKEN, SESSION_SECRET)
 npm start              # http://localhost:8080
-npm test               # 143 tests (node:test)
+npm test               # 144 tests (node:test)
 npm run eval           # 52-case golden benchmark (add `-- --live` for Gemini)
 ```
 
@@ -205,7 +205,7 @@ test/contract.test.js    HTML/i18n parity, DOM IDs, SW sync, share_target, playb
 
 ## Tests
 
-`npm test` runs 143 tests with Node's built-in test runner, and GitHub Actions runs them on every push:
+`npm test` runs 144 tests with Node's built-in test runner, and GitHub Actions runs them on every push:
 
 - **Detection (16):** digital arrest, OTP requests vs a genuine bank OTP SMS, jobs, a safe family message, output normalising, the safety floor, input validation, the rate limiter, the Gemini success path, the offline fallback and prompt-injection wrapping.
 - **Hardening (11):** a tricked model's advice is fully replaced, family news stays safe, an OTP request after a "do not share" line, new Indian scam scripts, bank awareness SMS, `<content>` fencing, hedged requests and offline screenshot fallback.
