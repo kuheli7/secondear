@@ -18,20 +18,46 @@ const WORD = { STOP: "Do not reply.", CAREFUL: "Be careful.", LOOKS_SAFE: "Looks
 const RISK = { STOP: "High risk", CAREFUL: "Use caution", LOOKS_SAFE: "Low risk" };
 
 // Optional modules. The page keeps working without them.
-const stagesMod = await import("./stages.js?v=29").catch(() => null);
-const circleMod = await import("./circle.js?v=29").catch(() => null);
-const guidedMod = await import("./guided.js?v=29").catch(() => null);
-const rulesMod = await import("./rules.js?v=29").catch(() => null);
-const i18nMod = await import("./i18n.js?v=29").catch(() => null);
-const panicMod = await import("./panic.js?v=29").catch(() => null);
+const stagesMod = await import("./stages.js?v=32").catch(() => null);
+const circleMod = await import("./circle.js?v=32").catch(() => null);
+const guidedMod = await import("./guided.js?v=32").catch(() => null);
+const rulesMod = await import("./rules.js?v=32").catch(() => null);
+const i18nMod = await import("./i18n.js?v=32").catch(() => null);
+const panicMod = await import("./panic.js?v=32").catch(() => null);
+const voiceMod = await import("./voice.js?v=32").catch(() => null);
 const STAGE_ORDER = ["CONTACT", "FEAR", "ISOLATION", "PAYMENT"];
 const stageIndex = k => (stagesMod?.stageIndex ? stagesMod.stageIndex(k) : STAGE_ORDER.indexOf(k));
 const higherStage = (a, b) => (stagesMod?.higherStage ? stagesMod.higherStage(a, b) : (stageIndex(b) > stageIndex(a) ? b : a));
 let currentLang = (() => { try { return localStorage.getItem("secondear.lang") || "en"; } catch { return "en"; } })();
 const tr = (key, fallback = "") => (i18nMod ? i18nMod.t(currentLang, key) : (fallback || key));
 const speechLocale = () => (i18nMod ? i18nMod.getLangMeta(currentLang).speechLang : "en-IN");
-const state = { image: null, audio: null, requestId: 0, lastAnswer: null, listening: false, speaking: false, demo: false, alarmSession: null, gotDeep: false, stage: null };
+const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const state = { image: null, audio: null, requestId: 0, lastAnswer: null, lastCheckedText: "", history: [], listening: false, speaking: false, demo: false, alarmSession: null, gotDeep: false, stage: null };
 let showResult = false;
+let sessionToken = "";
+let sessionPromise = null;
+
+async function getSessionToken() {
+  if (sessionToken) return sessionToken;
+  if (sessionPromise) return sessionPromise;
+  sessionPromise = (async () => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3000);
+    try {
+      const res = await fetch("/api/session", { signal: controller.signal });
+      if (!res.ok) return "";
+      const data = await res.json().catch(() => ({}));
+      sessionToken = typeof data.token === "string" ? data.token : "";
+      return sessionToken;
+    } catch {
+      return "";
+    } finally {
+      clearTimeout(timer);
+      sessionPromise = null;
+    }
+  })();
+  return sessionPromise;
+}
 
 // ---------- Checking: instant offline answer, then Gemini ----------
 let deviceId;
@@ -55,11 +81,46 @@ function getDeviceId() {
   return deviceId;
 }
 
-async function postJSON(url, body) {
-  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "X-Device-Id": getDeviceId() }, body: JSON.stringify(body) });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || "That did not work. Please try again.");
-  return data;
+async function postJSON(url, body, { timeoutMs = 20_000, useSession = false } = {}) {
+  const token = useSession ? await getSessionToken() : "";
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const headers = { "Content-Type": "application/json", "X-Device-Id": getDeviceId() };
+    if (token) headers["X-Session-Token"] = token;
+    const res = await fetch(url, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(body),
+      signal: controller.signal
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const err = new Error(data.error || tr("err_generic", "That did not work. Please try again."));
+      err.status = res.status;
+      throw err;
+    }
+    return data;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function updateContextBar() {
+  const bar = $("context-bar");
+  if (!bar) return;
+  bar.hidden = !state.history.length;
+  if (state.history.length) {
+    $("context-text").textContent = tr("context_note", "Continuing same chat ({n} prior messages)")
+      .replace("{n}", () => String(state.history.length));
+  }
+}
+
+function resetHistory() {
+  state.history = [];
+  state.lastCheckedText = "";
+  updateContextBar();
+  if ($("followup-btn")) $("followup-btn").hidden = true;
 }
 
 async function check({
@@ -68,8 +129,9 @@ async function check({
   alarmSession = mode === "call" || state.listening ? state.alarmSession : null
 } = {}) {
   const text = $("msg").value.trim();
-  if (!text && !state.image && !state.audio) return showError("Paste the message, add a photo or add an audio clip first.");
+  if (!text && !state.image && !state.audio) return showError(tr("err_need_input", "Paste the message, add a photo or add an audio clip first."));
   hideError();
+  state.lastCheckedText = text;
   showResult = true;
   // Keep the call wording even if listening stops before the answer arrives.
   const fromCall = mode === "call" || state.listening;
@@ -81,24 +143,33 @@ async function check({
   btn.textContent = tr("checking", "Checking…");
   $("result").setAttribute("aria-busy", "true");
 
+  const history = mode === "message" ? state.history.slice(-3) : [];
+  const combinedOffline = [...history, text].filter(Boolean).join("\n");
   state.gotDeep = false;
   // The instant check reads text only, so skip it when a screenshot or audio clip is attached.
   if (text && !state.image && !state.audio) {
-    postJSON("/api/quick", { text, mode, lang: currentLang })
-      .catch(() => (rulesMod ? { ...rulesMod.offlineAnswer(text, currentLang), source: "offline", model: null } : null))
+    postJSON("/api/quick", { text, mode, lang: currentLang, history }, { timeoutMs: 4000 })
+      .catch(() => (rulesMod ? { ...rulesMod.offlineAnswer(combinedOffline, currentLang), source: "offline", model: null } : null))
       .then(a => { if (a && id === state.requestId && !state.gotDeep) render(a, { thinking: true, silent, fromCall, alarmSession }); });
   }
 
   try {
-    const answer = await postJSON("/api/analyze", { text, mode, lang: currentLang, image: state.image, audio: state.audio });
+    const answer = await postJSON("/api/analyze", { text, mode, lang: currentLang, history, image: state.image, audio: state.audio }, { timeoutMs: 25_000, useSession: true });
     if (id !== state.requestId) return;
     state.gotDeep = true;
     render(answer, { thinking: false, silent, fromCall, alarmSession });
   } catch (err) {
     if (id === state.requestId) {
-      if (text && rulesMod && (!navigator.onLine || /failed to fetch|networkerror|load failed/i.test(String(err?.message)))) {
+      const recoverable = !navigator.onLine
+        || err?.name === "AbortError"
+        || (err?.status >= 500)
+        || /failed to fetch|networkerror|load failed/i.test(String(err?.message));
+      if (rulesMod && recoverable) {
         state.gotDeep = true;
-        render({ ...rulesMod.offlineAnswer(text, currentLang), source: "offline", model: null }, { thinking: false, silent, fromCall, alarmSession });
+        const offline = text
+          ? rulesMod.offlineAnswer(combinedOffline, currentLang)
+          : rulesMod.unreadMediaAnswer({ hasAudio: Boolean(state.audio), hasImage: Boolean(state.image) }, currentLang);
+        render({ ...offline, source: "offline", model: null }, { thinking: false, silent, fromCall, alarmSession });
       } else {
         showError(err.message);
         $("verdict").classList.remove("thinking");
@@ -230,6 +301,9 @@ function render(a, { thinking, silent, fromCall, alarmSession }) {
     $("copy-report-btn").hidden = a.verdict === "LOOKS_SAFE" || !circleMod?.buildReportSummary;
     $("copy-report-btn").textContent = tr("copy_report", "Copy 1930 report summary");
   }
+  if ($("followup-btn")) {
+    $("followup-btn").hidden = !(state.lastCheckedText && a.source !== "answers");
+  }
 
   if (a.verdict === "STOP") maybeOpenPanic(a, { thinking, alarmSession });
   if (!panic.hidden && a.verdict !== "STOP") closePanic();
@@ -237,7 +311,7 @@ function render(a, { thinking, silent, fromCall, alarmSession }) {
   if (alarmSession && alarmSession === state.alarmSession && a.verdict === "STOP") {
     if (!alarmSession.warned) {
       alarmSession.warned = true;
-      raiseAlarm(state.demo ? "Caught it. STOP. Hang up now." : "STOP. Hang up now.");
+      raiseAlarm(state.demo ? tr("demo_alarm", "Caught it. STOP. Hang up now.") : tr("live_alarm", "STOP. Hang up now."));
       speak(a);
     }
   } else if (!silent && !thinking) speak(a);
@@ -314,179 +388,21 @@ function renderStages(a) {
 
 // ---------- Read aloud ----------
 const speakButton = $("speak-btn");
-const voiceAudio = typeof Audio === "function" ? new Audio() : null;
-const voiceBlobs = new Map();
-let voiceUrl;
-let voiceRequest;
-let echoTimer;
-let voicesReady;
-
-function setVoiceLoading(loading) {
-  speakButton.classList.toggle("loading", loading);
-  if (loading) speakButton.setAttribute("aria-busy", "true");
-  else speakButton.removeAttribute("aria-busy");
-}
-
-// Live listening ignores our voice and gives the speaker a moment to go quiet.
-function startVoiceEchoGuard() {
-  clearTimeout(echoTimer);
-  state.speaking = true;
-}
-
-function endVoiceEchoGuard() {
-  clearTimeout(echoTimer);
-  echoTimer = setTimeout(() => { state.speaking = false; }, 400);
-}
-
-function stopVoiceAudio() {
-  if (!voiceUrl) return;
-  URL.revokeObjectURL(voiceUrl);
-  voiceUrl = null;
-  voiceAudio.pause();
-  voiceAudio.removeAttribute("src");
-}
-
-if (voiceAudio) {
-  voiceAudio.addEventListener("play", () => {
-    if (!voiceUrl || voiceAudio.paused) return;
-    startVoiceEchoGuard();
-    setVoiceLoading(false);
-  });
-  for (const event of ["ended", "pause", "error"]) {
-    voiceAudio.addEventListener(event, () => {
-      if (voiceUrl && (voiceAudio.paused || voiceAudio.ended || voiceAudio.error)) endVoiceEchoGuard();
-    });
-  }
-
-  const unlockVoiceAudio = () => {
-    if (voiceUrl) return;
-    // Play silence on the tap to unlock the shared player. The CSP allows blob media.
-    const wav = atob("UklGRjQAAABXQVZFZm10IBAAAAABAAEAwF0AAIC7AAACABAAZGF0YRAAAAAAAAAAAAAAAAAAAAAAAAAA");
-    const silentUrl = URL.createObjectURL(new Blob([Uint8Array.from(wav, c => c.charCodeAt(0))], { type: "audio/wav" }));
-    voiceAudio.src = silentUrl;
-    const release = () => {
-      if (voiceAudio.src === silentUrl) {
-        voiceAudio.pause();
-        voiceAudio.removeAttribute("src");
-      }
-      URL.revokeObjectURL(silentUrl);
-    };
-    voiceAudio.play().then(release, release);
-  };
-  document.addEventListener("pointerdown", event => {
-    if (event.pointerType === "mouse") unlockVoiceAudio();
-    // A touch activates the page on release, so unlock on the resulting tap.
-    else document.addEventListener("click", unlockVoiceAudio, { capture: true, once: true });
-  }, { once: true });
-}
-
-async function fetchVoice(body, request) {
-  const timer = setTimeout(() => request.abort(), 7000);
-  try {
-    const res = await fetch("/api/speak", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-Device-Id": getDeviceId() },
-      body: JSON.stringify(body),
-      signal: request.signal
-    });
-    if (!res.ok) throw new Error("Voice unavailable");
-    return await res.blob();
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-async function speakWithBrowser(text, locale, request) {
-  const synth = window.speechSynthesis;
-  if (!synth || typeof SpeechSynthesisUtterance !== "function") return;
-  try {
-    let voices = synth.getVoices();
-    if (!voices.length) {
-      voicesReady ||= new Promise(resolve => {
-        const ready = () => {
-          clearTimeout(timer);
-          synth.removeEventListener("voiceschanged", ready);
-          resolve();
-        };
-        const timer = setTimeout(ready, 500);
-        synth.addEventListener("voiceschanged", ready, { once: true });
-      });
-      await voicesReady;
-      voices = synth.getVoices();
-    }
-    if (voiceRequest !== request) return;
-
-    const lang = locale.toLowerCase();
-    const prefix = lang.split("-")[0];
-    const matching = voices.filter(v => v.lang.toLowerCase().split("-")[0] === prefix);
-    const preferred = matching.filter(v => /natural|neural|google|online|premium/i.test(v.name));
-    const candidates = preferred.length ? preferred : matching;
-    const voice = candidates.find(v => v.lang.toLowerCase() === lang) || candidates[0];
-    const sentences = text.match(/[^.!?।]*[.!?।]+["'”’)]*|[^.!?।]+/gu) || [];
-    for (const sentence of sentences) {
-      if (!sentence.trim()) continue;
-      const utterance = new SpeechSynthesisUtterance(sentence.trim());
-      if (voice) utterance.voice = voice;
-      utterance.lang = locale;
-      utterance.rate = 0.95;
-      utterance.pitch = 1;
-      utterance.onstart = () => { if (voiceRequest === request) startVoiceEchoGuard(); };
-      utterance.onend = utterance.onerror = () => { if (voiceRequest === request) endVoiceEchoGuard(); };
-      synth.speak(utterance);
-    }
-  } catch {
-    // Speech synthesis may be unavailable even when its API is present.
-  }
-}
-
-async function speak(a) {
-  if (!a) return;
-  voiceRequest?.abort();
-  const request = new AbortController();
-  voiceRequest = request;
-  stopVoiceAudio();
-  window.speechSynthesis?.cancel();
-  if (state.speaking) endVoiceEchoGuard();
-  setVoiceLoading(false);
-
-  const parts = panic.hidden
-    ? [$("verdict-word").textContent, a.headline]
-    : [$("panic-title").textContent, $("panic-line").textContent];
-  if (panic.hidden && a.verdict !== "LOOKS_SAFE") {
-    if (a.say_this) parts.push(`${tr("say_hangup_label", "Say this, then hang up")}: ${a.say_this}`);
-    if (a.next_move) parts.push(`${tr("next_ask_label", "What they will ask next")}: ${a.next_move}`);
-  }
-  const rawText = parts.filter(Boolean).join(" ").trim();
-  const text = rawText.length > 700 ? rawText.slice(0, 699).replace(/\s+\S*$/, "").trim() || rawText.slice(0, 700) : rawText;
-  if (!text) return;
-  const lang = currentLang;
-  const locale = speechLocale();
-  const tone = a.verdict === "STOP" ? "urgent" : "calm";
-
-  if (voiceAudio && navigator.onLine) {
-    const key = `${lang}|${tone}|${text}`;
-    setVoiceLoading(true);
-    try {
-      const blob = voiceBlobs.get(key) || await fetchVoice({ text, lang, tone }, request);
-      if (voiceRequest !== request) return;
-      voiceUrl = URL.createObjectURL(blob);
-      voiceAudio.src = voiceUrl;
-      await voiceAudio.play();
-      if (voiceRequest !== request) return;
-      voiceBlobs.delete(key);
-      voiceBlobs.set(key, blob);
-      if (voiceBlobs.size > 5) voiceBlobs.delete(voiceBlobs.keys().next().value);
-      return;
-    } catch {
-      if (voiceRequest !== request) return;
-      stopVoiceAudio();
-      if (state.speaking) endVoiceEchoGuard();
-    } finally {
-      if (voiceRequest === request) setVoiceLoading(false);
-    }
-  }
-  await speakWithBrowser(text, locale, request);
-}
+const noopSpeak = async () => {};
+const speak = voiceMod?.createVoicePlayer
+  ? voiceMod.createVoicePlayer({
+    button: speakButton,
+    isPanicHidden: () => panic.hidden,
+    getVerdictWord: () => $("verdict-word").textContent,
+    getPanicTexts: () => ({ title: $("panic-title").textContent, line: $("panic-line").textContent }),
+    getDeviceId,
+    getSessionToken,
+    getLang: () => currentLang,
+    getLocale: speechLocale,
+    tr,
+    onSpeakingChange: speaking => { state.speaking = speaking; }
+  })
+  : noopSpeak;
 
 // ---------- Photo ----------
 const DANGER_WORDS = /\b(otp|pin|cvv|digits|code|anydesk|teamviewer|arrest|transfer|send money|safe account|kyc)\b|ओटीपी|पिन|अरेस्ट|सुरक्षित|पैसे|ट्रांसफर|ওটিপি|পিন|অ্যারেস্ট|টাকা|ஓடிபி|பின்|அரெஸ்ட்|பணம்|ಒಟಿಪಿ|ಪಿನ್|ಅರೆಸ್ಟ್|ಹಣ|ఓటీపీ|పిన్|అరెస్ట్|డబ్బు/iu;
@@ -528,25 +444,30 @@ const IMAGE_EXT_MIME = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg"
 const AUDIO_MIME_ALLOWED = new Set(["audio/wav", "audio/mp3", "audio/mpeg", "audio/ogg", "audio/webm", "audio/mp4", "audio/m4a", "audio/aac"]);
 const AUDIO_EXT_MIME = { mp3: "audio/mp3", wav: "audio/wav", ogg: "audio/ogg", m4a: "audio/m4a", aac: "audio/aac", webm: "audio/webm" };
 
-$("shot-input").addEventListener("change", async e => {
-  const file = e.target.files?.[0];
-  if (!file) return;
+async function handleImageFile(file) {
+  if (!file) return false;
   const mime = resolveFileMime(file, IMAGE_MIME_ALLOWED, IMAGE_EXT_MIME);
-  if (!mime) return showError("Use a PNG, JPG or WEBP photo.");
+  if (!mime) { showError(tr("err_photo_type", "Use a PNG, JPG or WEBP photo.")); return false; }
   try {
     const url = (await shrinkImage(file).catch(() => null)) || await fileToDataUrl(file);
     const [head, data] = url.split(",");
     const detected = head.slice(5, head.indexOf(";")).toLowerCase();
     const nextImg = { data, mime_type: IMAGE_MIME_ALLOWED.has(detected) ? detected : mime };
-    if (exceedsMediaCap(nextImg, null)) return showError("That photo is too big. Try a smaller screenshot.");
-    if (exceedsMediaCap(nextImg, state.audio)) return showError("Please keep attached photo and audio under 4 MB combined.");
+    if (exceedsMediaCap(nextImg, null)) { showError(tr("err_photo_big", "That photo is too big. Try a smaller screenshot.")); return false; }
+    if (exceedsMediaCap(nextImg, state.audio)) { showError(tr("err_media_cap", "Please keep attached photo and audio under 4 MB combined.")); return false; }
     state.image = nextImg;
     $("shot-img").src = url;
     $("shot-preview").hidden = false;
     hideError();
+    return true;
   } catch {
-    showError("That photo could not be opened. Try another one.");
+    showError(tr("err_photo_open", "That photo could not be opened. Try another one."));
+    return false;
   }
+}
+
+$("shot-input").addEventListener("change", e => {
+  handleImageFile(e.target.files?.[0]);
 });
 function clearPhoto() {
   state.image = null;
@@ -563,24 +484,28 @@ function clearAudio() {
   if ($("audio-preview")) $("audio-preview").hidden = true;
   if ($("audio-input")) $("audio-input").value = "";
 }
-$("audio-input")?.addEventListener("change", async e => {
-  const file = e.target.files?.[0];
-  if (!file) return;
+async function handleAudioFile(file) {
+  if (!file) return false;
   const mime = resolveFileMime(file, AUDIO_MIME_ALLOWED, AUDIO_EXT_MIME);
-  if (!mime) return showError("Use an MP3, WAV, OGG, M4A, AAC or WEBM audio file.");
-  if (file.size > MAX_IMAGE_BYTES) return showError("That audio clip is too big. Use one under 4 MB.");
+  if (!mime) { showError(tr("err_audio_type", "Use an MP3, WAV, OGG, M4A, AAC or WEBM audio file.")); return false; }
+  if (file.size > MAX_IMAGE_BYTES) { showError(tr("err_audio_big", "That audio clip is too big. Use one under 4 MB.")); return false; }
   try {
     const url = await fileToDataUrl(file);
     const data = url.split(",")[1];
     const nextAudio = { data, mime_type: mime };
-    if (exceedsMediaCap(state.image, nextAudio)) return showError("Please keep attached photo and audio under 4 MB combined.");
+    if (exceedsMediaCap(state.image, nextAudio)) { showError(tr("err_media_cap", "Please keep attached photo and audio under 4 MB combined.")); return false; }
     state.audio = nextAudio;
-    $("audio-name").textContent = file.name || "Voice note attached";
+    $("audio-name").textContent = file.name || tr("voice_attached", "Voice note attached");
     $("audio-preview").hidden = false;
     hideError();
+    return true;
   } catch {
-    showError("That audio clip could not be opened. Try another one.");
+    showError(tr("err_audio_open", "That audio clip could not be opened. Try another one."));
+    return false;
   }
+}
+$("audio-input")?.addEventListener("change", e => {
+  handleAudioFile(e.target.files?.[0]);
 });
 $("audio-remove")?.addEventListener("click", clearAudio);
 $("audio-btn")?.addEventListener("click", () => $("audio-input").click());
@@ -591,6 +516,22 @@ let recognizer = null;
 let heard = "";
 let lastCheckedLen = 0;
 let checkTimer = null;
+let wakeLock = null;
+
+async function acquireWakeLock() {
+  if (!navigator.wakeLock?.request || wakeLock) return;
+  wakeLock = await navigator.wakeLock.request("screen").catch(() => null);
+  wakeLock?.addEventListener("release", () => { wakeLock = null; });
+}
+
+function releaseWakeLock() {
+  wakeLock?.release().catch(() => {});
+  wakeLock = null;
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (state.listening && document.visibilityState === "visible") acquireWakeLock();
+});
 
 function setLive(on, text, alarm = false) {
   $("live").hidden = !on;
@@ -599,13 +540,13 @@ function setLive(on, text, alarm = false) {
 }
 
 // STOP during a call: a red "Hang up now" banner and a vibration on phones that support it.
-function raiseAlarm(text = "STOP. Hang up now.") {
+function raiseAlarm(text = tr("live_alarm", "STOP. Hang up now.")) {
   setLive(true, text, true);
   navigator.vibrate?.([300, 150, 300]);
 }
 
 function startListening() {
-  if (!SR) return showError("Listening works in Chrome or Edge. You can type what they say instead.");
+  if (!SR) return showError(tr("err_speech_unsupported", "Listening works in Chrome or Edge. You can type what they say instead."), { offerGuided: true });
   recognizer = new SR();
   recognizer.lang = speechLocale();
   recognizer.continuous = true;
@@ -625,14 +566,14 @@ function startListening() {
   };
   // Errors that will not fix themselves stop listening with a plain message.
   const FATAL = {
-    "not-allowed": "Allow the microphone so SecondEar can listen.",
-    "service-not-allowed": "Allow the microphone so SecondEar can listen.",
-    "audio-capture": "No microphone found. Put the call on speaker near this device, or type what they say.",
-    "network": "Listening needs the internet. You can type what they say instead.",
-    "language-not-supported": "Listening is not available here. You can type what they say instead."
+    "not-allowed": tr("err_mic_allow", "Allow the microphone so SecondEar can listen."),
+    "service-not-allowed": tr("err_mic_allow", "Allow the microphone so SecondEar can listen."),
+    "audio-capture": tr("err_mic_none", "No microphone found. Put the call on speaker near this device, or type what they say."),
+    "network": tr("err_speech_net", "Listening needs the internet. You can type what they say instead."),
+    "language-not-supported": tr("err_speech_lang", "Listening is not available here. You can type what they say instead.")
   };
   recognizer.onerror = ev => {
-    if (FATAL[ev.error]) { showError(FATAL[ev.error]); stopListening(); }
+    if (FATAL[ev.error]) { showError(FATAL[ev.error], { offerGuided: true }); stopListening(); }
   };
   // Chrome stops after silence: restart while still listening, but never in a tight loop.
   let restarts = [];
@@ -640,20 +581,21 @@ function startListening() {
     if (!state.listening) return;
     const now = Date.now();
     restarts = restarts.filter(t => now - t < 10000).concat(now);
-    if (restarts.length > 5) { showError("Listening keeps stopping. You can type what they say instead."); return stopListening(); }
+    if (restarts.length > 5) { showError(tr("err_speech_stops", "Listening keeps stopping. You can type what they say instead."), { offerGuided: true }); return stopListening(); }
     try { recognizer.start(); } catch { /* already running */ }
   };
 
-  try { recognizer.start(); } catch { return showError("Listening could not start. Type what they say instead."); }
+  try { recognizer.start(); } catch { return showError(tr("err_speech_start", "Listening could not start. Type what they say instead."), { offerGuided: true }); }
   clearPhoto();
   clearAudio();
   hideError();
   state.listening = true;
   state.alarmSession = { warned: false, panicShown: false };
   state.stage = null;
+  acquireWakeLock();
   $("listen-btn").setAttribute("aria-pressed", "true");
   $("listen-label").textContent = tr("stop_listening", "Stop listening");
-  setLive(true, "Listening. Keep the call on speaker.");
+  setLive(true, tr("live_listening", "Listening. Keep the call on speaker."));
 
   checkTimer = setInterval(() => {
     const fresh = heard.slice(lastCheckedLen);
@@ -670,6 +612,7 @@ function stopListening() {
   state.listening = false;
   state.alarmSession = null;
   clearInterval(checkTimer);
+  releaseWakeLock();
   try { recognizer?.stop(); } catch { /* ignore */ }
   $("listen-btn").setAttribute("aria-pressed", "false");
   $("listen-label").textContent = tr("listen_btn", "Listen to the call");
@@ -707,6 +650,7 @@ function stopDemo() {
 function runDemo() {
   if (state.demo) return stopDemo();
   if (state.listening) stopListening();
+  resetHistory();
   clearPhoto();
   clearAudio();
   hideError();
@@ -717,7 +661,7 @@ function runDemo() {
   $("demo-label").textContent = tr("stop_demo", "Stop the demo");
   $("msg").value = "";
   $("result").hidden = true;
-  setLive(true, "Demo call. A fake officer is talking…");
+  setLive(true, tr("demo_live", "Demo call. A fake officer is talking…"));
 
   let i = 0;
   const next = () => {
@@ -766,7 +710,7 @@ function renderCircle(a) {
   $("family-btn").hidden = Boolean(first);
   if (first) {
     $("first-call").href = telLink(first);
-    $("first-label").textContent = `Call ${firstName(first)}`;
+    $("first-label").textContent = tr("call_name", "Call {name}").replace("{name}", () => firstName(first));
   }
 
   const more = $("more-calls");
@@ -778,14 +722,16 @@ function renderCircle(a) {
       const sms = document.createElement("a");
       sms.className = "tool";
       sms.href = smsLink;
-      sms.textContent = people.length > 1 ? "Text all family now" : `Text ${firstName(first)} now`;
+      sms.textContent = people.length > 1
+        ? tr("text_all_family", "Text all family now")
+        : tr("text_one_family", "Text {name} now").replace("{name}", () => firstName(first));
       more.append(sms);
     }
     for (const p of people.slice(1)) {
       const link = document.createElement("a");
       link.className = "tool";
       link.href = telLink(p);
-      link.textContent = `No answer? Call ${firstName(p)}`;
+      link.textContent = tr("no_answer_call", "No answer? Call {name}").replace("{name}", () => firstName(p));
       more.append(link);
     }
     if (circleMod && a.verdict === "STOP") {
@@ -794,7 +740,7 @@ function renderCircle(a) {
       wa.href = circleMod.whatsappLink(first, circleMod.alertMessage(a));
       wa.target = "_blank";
       wa.rel = "noopener noreferrer";
-      wa.textContent = `WhatsApp ${firstName(first)}`;
+      wa.textContent = tr("whatsapp_name", "WhatsApp {name}").replace("{name}", () => firstName(first));
       more.append(wa);
     }
   }
@@ -802,7 +748,7 @@ function renderCircle(a) {
     const edit = document.createElement("button");
     edit.type = "button";
     edit.className = "text-btn";
-    edit.textContent = "Edit family";
+    edit.textContent = tr("edit_family", "Edit family");
     edit.addEventListener("click", openCircle);
     more.append(edit);
   }
@@ -815,10 +761,14 @@ function addRow(person = {}) {
   const n = rows.children.length + 1;
   const row = document.createElement("div");
   row.className = "circle-row";
-  row.innerHTML = `<span aria-hidden="true">${n}</span><input type="text" maxlength="40" autocomplete="off" placeholder="Name"><input type="tel" inputmode="tel" autocomplete="off" placeholder="Phone number">`;
+  const namePh = tr("family_row_name", "Name");
+  const phonePh = tr("family_row_phone", "Phone number");
+  row.innerHTML = `<span aria-hidden="true">${n}</span><input type="text" maxlength="40" autocomplete="off"><input type="tel" inputmode="tel" autocomplete="off">`;
   const [nameIn, phoneIn] = row.querySelectorAll("input");
-  nameIn.setAttribute("aria-label", `Name ${n}`);
-  phoneIn.setAttribute("aria-label", `Phone number ${n}`);
+  nameIn.placeholder = namePh;
+  phoneIn.placeholder = phonePh;
+  nameIn.setAttribute("aria-label", `${namePh} ${n}`);
+  phoneIn.setAttribute("aria-label", `${phonePh} ${n}`);
   nameIn.value = person.name || "";
   phoneIn.value = person.phone || "";
   rows.append(row);
@@ -864,7 +814,8 @@ $("family-form").addEventListener("submit", e => {
   const bad = people.find(p => !/^\+?\d{8,15}$/.test(p.phone));
   if (bad) {
     e.preventDefault();
-    $("family-error").textContent = `Enter the full phone number for ${bad.name || "each person"}.`;
+    const who = bad.name || tr("family_each_person", "each person");
+    $("family-error").textContent = tr("family_err_phone", "Enter the full phone number for {name}.").replace("{name}", () => who);
     $("family-error").hidden = false;
     return;
   }
@@ -880,23 +831,75 @@ function reveal(element, block = "start") {
 }
 $("to-paste").addEventListener("click", () => reveal($("msg"), "center"));
 function returnToMessage(event) {
-  event.preventDefault();
+  event?.preventDefault();
+  resetHistory();
   // A pending deep answer can finish without pulling the user out of the editor.
   showResult = false;
   $("result").hidden = true;
   reveal($("msg"), "center");
 }
 $("back-to-check").addEventListener("click", returnToMessage);
+$("context-clear")?.addEventListener("click", () => {
+  resetHistory();
+  reveal($("msg"), "center");
+});
+$("followup-btn")?.addEventListener("click", () => {
+  if (state.lastCheckedText) {
+    state.history = [...state.history, state.lastCheckedText.slice(0, 400)].slice(-3);
+  }
+  state.lastCheckedText = "";
+  updateContextBar();
+  clearPhoto();
+  clearAudio();
+  $("msg").value = "";
+  showResult = false;
+  $("result").hidden = true;
+  reveal($("msg"), "center");
+});
+$("paste-check-btn")?.addEventListener("click", async () => {
+  try {
+    const clip = (await navigator.clipboard?.readText?.()) || "";
+    const trimmed = clip.trim().slice(0, 6000);
+    if (trimmed) {
+      resetHistory();
+      $("msg").value = trimmed;
+      check();
+      return;
+    }
+  } catch {
+    // iOS Safari may block programmatic clipboard read before a native Paste menu gesture.
+  }
+  reveal($("msg"), "center");
+  showError(tr("ios_paste_hint", "Tap the box above and choose Paste."));
+});
 // The skip link only moves to the message box; it leaves any result on screen.
 document.querySelector(".skip").addEventListener("click", event => { event.preventDefault(); reveal($("msg"), "center"); });
-function showError(msg) { const e = $("error"); e.textContent = msg; e.hidden = false; }
-function hideError() { $("error").hidden = true; }
+function showError(msg, { offerGuided = false } = {}) {
+  const e = $("error");
+  e.textContent = msg;
+  e.hidden = false;
+  if ($("error-guided-btn")) $("error-guided-btn").hidden = !offerGuided;
+}
+function hideError() {
+  $("error").hidden = true;
+  if ($("error-guided-btn")) $("error-guided-btn").hidden = true;
+}
+$("error-guided-btn")?.addEventListener("click", () => {
+  hideError();
+  if ($("guided-form").hidden) {
+    $("guided-form").hidden = false;
+    $("guided-btn").setAttribute("aria-expanded", "true");
+  }
+  reveal($("guided-form"), "center");
+  $("guided-form").querySelector("input")?.focus();
+});
 
 $("check-btn").addEventListener("click", () => check());
 $("msg").addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) check(); });
 speakButton.addEventListener("click", () => speak(state.lastAnswer));
 document.querySelectorAll("[data-sample]").forEach(b => b.addEventListener("click", () => {
   if (state.demo) stopDemo();
+  resetHistory();
   clearPhoto();
   clearAudio();
   $("msg").value = SAMPLES[b.dataset.sample];
@@ -935,6 +938,13 @@ function applyLanguage(code) {
   document.querySelectorAll("[data-i18n-placeholder]").forEach(el => {
     el.placeholder = tr(el.dataset.i18nPlaceholder, el.placeholder);
   });
+  if (IS_IOS && $("share-title") && $("share-body")) {
+    $("share-title").textContent = tr("ios_share_title", "On iPhone? Copy the message, then tap Paste here");
+    $("share-body").textContent = tr("ios_share_body", "In WhatsApp or SMS, touch & hold → Copy, then tap Paste & check below (or Share → Add to Home Screen).");
+    if ($("install-btn")) $("install-btn").hidden = true;
+    if ($("paste-check-btn")) $("paste-check-btn").hidden = false;
+  }
+  updateContextBar();
   if ($("check-btn").disabled) $("check-btn").textContent = tr("checking", "Checking…");
   $("listen-label").textContent = state.listening ? tr("stop_listening", "Stop listening") : tr("listen_btn", "Listen to the call");
   $("demo-label").textContent = state.demo ? tr("stop_demo", "Stop the demo") : tr("demo_btn", "Watch it catch a fake police call");
@@ -967,7 +977,7 @@ if (guidedMod) {
     const form = new FormData(event.currentTarget);
     const answers = Object.fromEntries(guidedMod.QUESTIONS.map(q => [q.key, form.get(q.key)]));
     if (Object.values(answers).some(v => !v)) {
-      $("guided-error").textContent = "Answer all three questions first. Pick Not sure if you do not know.";
+      $("guided-error").textContent = tr("guided_err", "Answer all three questions first. Pick Not sure if you do not know.");
       $("guided-error").hidden = false;
       return;
     }
@@ -987,15 +997,43 @@ if (guidedMod) {
   $("guided-btn").closest(".guided").hidden = true;
 }
 
-// Installed app: a message shared from WhatsApp or SMS arrives as ?text=, and the
-// home-screen shortcut arrives as ?call=1930. Clear the address afterwards so a reload does not repeat it.
-{
+// Installed app: a text or media item shared from WhatsApp, SMS, or Call Recorder arrives
+// via GET params (?text=) or POST /share -> Service Worker (/ __shared_media__).
+async function consumeSharedLaunch() {
   const params = new URLSearchParams(location.search);
-  const shared = [params.get("title"), params.get("text"), params.get("url")].filter(Boolean).join(" ").trim();
-  if (params.get("call") === "1930") location.href = "tel:1930";
-  else if (shared) { $("msg").value = shared.slice(0, 6000); check(); }
-  if (params.size) history.replaceState(null, "", location.pathname);
+  const sharedMode = params.get("shared");
+  const sharedText = [params.get("title"), params.get("text"), params.get("url")].filter(Boolean).join(" ").trim();
+  const hasParams = params.size > 0;
+  if (hasParams) history.replaceState(null, "", location.pathname);
+  if (params.get("call") === "1930") {
+    location.href = "tel:1930";
+    return;
+  }
+  if (sharedMode === "media") {
+    try {
+      const res = await fetch("/__shared_media__");
+      if (res.ok) {
+        const blob = await res.blob();
+        const filename = decodeURIComponent(res.headers.get("X-Shared-Filename") || "shared-media");
+        const caption = decodeURIComponent(res.headers.get("X-Shared-Text") || "");
+        const file = new File([blob], filename, { type: blob.type || "application/octet-stream" });
+        if (caption) $("msg").value = caption.slice(0, 6000);
+        const attached = (file.type || "").startsWith("audio/") || /\.(mp3|wav|ogg|m4a|aac|webm)$/i.test(filename)
+          ? await handleAudioFile(file)
+          : await handleImageFile(file);
+        if (attached || $("msg").value.trim()) check();
+        return;
+      }
+    } catch {
+      // Fall back silently if the transient share entry already expired.
+    }
+  }
+  if (sharedText) {
+    $("msg").value = sharedText.slice(0, 6000);
+    check();
+  }
 }
+consumeSharedLaunch();
 
 // Service Worker for offline shell fallback and Android PWA share-target support.
 if ("serviceWorker" in navigator) {
@@ -1007,7 +1045,7 @@ let installPrompt = null;
 window.addEventListener("beforeinstallprompt", event => {
   event.preventDefault();
   installPrompt = event;
-  if ($("install-btn")) $("install-btn").hidden = false;
+  if ($("install-btn") && !IS_IOS) $("install-btn").hidden = false;
 });
 $("install-btn")?.addEventListener("click", async () => {
   if (!installPrompt) return;

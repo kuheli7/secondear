@@ -30,6 +30,14 @@ test("GET /api/health answers with ok", async () => {
   assert.equal((await r.json()).ok, true);
 });
 
+test("a share posted before the service worker is running opens the app instead of a 404", async () => {
+  const form = new FormData();
+  form.append("text", "Your KYC is pending");
+  const r = await fetch(base + "/share", { method: "POST", body: form, redirect: "manual" });
+  assert.equal(r.status, 303);
+  assert.equal(r.headers.get("location"), "/");
+});
+
 test("security headers are set on the page", async () => {
   const r = await fetch(base + "/");
   assert.equal(r.status, 200);

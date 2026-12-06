@@ -193,3 +193,24 @@ test("Hear it plays the Gemini WAV and replays it from memory", async ({ page })
   expect(spoken).toEqual([]);
   expect(requests).toBe(1);
 });
+
+test("switching to Bengali localizes scam advice, static sections, and family dialog without overflow", async ({ page }) => {
+  await page.getByRole("button", { name: "বাংলা" }).click();
+  await expect(page.locator("#how-title")).toHaveText(/[\p{Script=Bengali}]/u);
+
+  await page.locator("#home-family-btn").click();
+  await expect(page.locator("#family-title")).toHaveText(/[\p{Script=Bengali}]/u);
+  await expect(page.locator("#family-dialog button[type='submit']")).toHaveText(/[\p{Script=Bengali}]/u);
+  await page.locator("#family-cancel").click();
+
+  await page.locator("#msg").fill("আপনার কেওয়াইসি বন্ধ হয়ে গেছে। অ্যাকাউন্ট বাঁচাতে এখনই ওটিপি বলুন।");
+  await page.locator("#check-btn").click();
+  await page.locator("#panic-why").click();
+
+  await expect(page.locator("#scam-type")).toHaveText(/[\p{Script=Bengali}]/u);
+  await expect(page.locator("#next-move")).toHaveText(/[\p{Script=Bengali}]/u);
+  await expect(page.locator("#say-this")).toHaveText(/[\p{Script=Bengali}]/u);
+  await expect(page.locator("#report-title")).toHaveText(/[\p{Script=Bengali}]/u);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+});

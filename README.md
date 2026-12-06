@@ -48,7 +48,7 @@ Scams in India no longer look like scams. A "CBI officer" on video call says you
 | Scams listed in the brief | Digital arrest, fake police/CBI, KYC/bank, courier, job/investment, cloned voice of a relative, pressure and urgency, plus SIM-block, call-forwarding codes, UPI collect requests, video-call blackmail and look-alike bank links |
 | Users who are **not tech-savvy, scared and rushed** | Large Source Serif 4 and Atkinson Hyperlegible type, plain verdicts (**End the call.** / **Do not reply.** / **Be careful.** / **Looks OK.**) with risk badges, **Hear it** read-aloud, prominent Android Share → SecondEar callout, sticky phone helpline bar, no sign-up |
 | **Build in English + Vernacular Reach** | Default UI, prompts, code and docs are in English, with a top-bar selector for **English (`EN`)**, **Hindi (`हिन्दी`)**, **Bengali (`বাংলা`)**, **Tamil (`தமிழ்`)**, **Kannada (`ಕನ್ನಡ`)**, and **Telugu (`తెలుగు`)**, plus Hinglish scam detection |
-| Security and testing | Server-side key, prompt-injection fencing, SSRF-safe link expansion, safety floor, input limits, rate limit, 128 automated tests in CI (`npm test`) and a 20-case golden eval (`npm run eval`) |
+| Security and testing | Server-side key, HMAC session tokens (`X-Session-Token`), `/24`/`/48` subnet caps, daily Gemini & TTS spend breakers, prompt-injection fencing, SSRF-safe link expansion, safety floor, shared Redis REST/memory limits, automated tests in CI (`npm test`) and a 52-case golden eval (`npm run eval`) |
 
 ## Approach and logic (prompting and AI design)
 
@@ -58,7 +58,7 @@ Scams in India no longer look like scams. A "CBI officer" on video call says you
 4. **India-specific facts in the system instruction.** No digital arrest exists, agencies never ask for a "safe account", banks never ask for an OTP, you never enter a UPI PIN or scan a QR to *receive* money, and 1930 / cybercrime.gov.in for help. Calm, short sentences in English or the user's selected regional language (`lang`: `hi`, `bn`, `ta`, `kn`, `te`).
 5. **Structured output only.** `RESPONSE_SCHEMA` fixes every field the UI shows (including optional `clarifier` follow-ups on `CAREFUL` verdicts), and `normalizeAnswer()` clamps or replaces anything malformed.
 6. **Untrusted content is fenced.** Scam text (and any resolved short-link destinations from `lib/urlcheck.js`) goes inside `<content>` tags as data only, and `fenceContent()` stops it from closing the tag early. Short links are resolved safely on the server with private-IP/DNS SSRF checks before hitting `scanText()` and Gemini.
-7. **A deterministic safety floor.** If the offline engine finds strong evidence (an OTP request, AnyDesk, a call-forwarding code, a "safe account") but Gemini says it is safe, the verdict is raised and *all* of the model's advice is replaced with the offline playbook. Screenshots and audio clips get the same floor: Gemini returns `extracted_text`, which the rule engine scans and which is removed before the answer reaches the browser.
+7. **A deterministic safety floor.** If the offline engine finds strong evidence (an OTP request, AnyDesk, a call-forwarding code, a "safe account") but Gemini says it is safe, the verdict is raised and *all* of the model's advice is replaced with the localized offline playbook in the user's chosen language (`lang`). Screenshots and audio clips get the same floor: Gemini returns `extracted_text`, which the rule engine scans (with NFC Unicode normalization for decomposed regional scripts) and which is removed before the answer reaches the browser.
 8. **Hedged requests with cancellation.** The first model starts at once with an `AbortController` signal. A backup model starts only if the first fails or is slower than 4 seconds; whichever finishes first aborts any slower in-flight call. If both fail, the offline engine answers.
 
 ### What failed, and how we fixed it
@@ -79,7 +79,8 @@ Scams in India no longer look like scams. A "CBI officer" on video call says you
 - Atkinson Hyperlegible for text (made by the Braille Institute for low-vision readers) and Source Serif 4 for the big headlines.
 - A calm, muted blue palette with AA contrast, a verdict badge in red, amber or green, and buttons at least 44px tall (plus a sticky **Call 1930** / trusted-family bar on phones).
 - Language selector (**EN | हिन्दी | বাংলা | தமிழ் | ಕನ್ನಡ | తెలుగు**) in the header, persisted in `localStorage` and used for UI labels, speech synthesis, live speech recognition and Gemini responses.
-- Prominent Android PWA share-target card (`Share → SecondEar` from WhatsApp or SMS, plus one-tap **Install app** prompt) to bypass single-phone in-call audio capture restrictions.
+- Prominent Android PWA media & text share-target card (`Share → SecondEar` from WhatsApp, SMS, Gallery or voice/call recorders via `POST /share`), tailored iOS Safari Paste & Check guidance (`#paste-check-btn`), screen wake lock during speakerphone listening, and one-tap **Install app** prompt to mitigate single-phone call-audio OS restrictions.
+- Multi-turn conversation checking (`Check their next message`) carries up to 3 bounded prior turns so escalating social engineering (e.g. a benign courier ping followed by an OTP demand) keeps full stage context.
 - Gentle motion that switches off with `prefers-reduced-motion` (holding the animated live card steady on the high-risk alert). The hero illustration is AI-generated.
 - Plain words, no jargon, no blame.
 - Keyboard support, a skip link that keeps any visible result on screen, **Back to the message box** focus management, visible focus rings, `aria-live` results, and `aria-current="step"` on the stage bar.
@@ -87,29 +88,25 @@ Scams in India no longer look like scams. A "CBI officer" on video call says you
 
 ## How it works
 
-```
-Browser (HTML/CSS/JS, no build)
-  ├─ Service Worker (public/sw.js): caches app shell + shares offline engine (`public/rules.js`)
-  ├─ Android Share Target (`manifest.webmanifest`): Share WhatsApp/SMS straight into SecondEar
-  ├─ Web Speech API: live call transcript (`en-IN`/`hi-IN`/`bn-IN`/`ta-IN`/`kn-IN`/`te-IN`)
-  ├─ POST /api/quick   → shared offline red-flag engine (instant)
-  └─ POST /api/analyze → Express on Cloud Run
-                           ├─ validate input (text, image, audio <= 4 MB, base64, lang)
-                           ├─ rate limit per IP
-                           ├─ expand short links safely (`lib/urlcheck.js`, SSRF-checked)
-                           ├─ Gemini (Interactions API, structured JSON, text + image + audio),
-                           │   hedged with `AbortController`: backup starts if slow (>4s) or failed
-                           ├─ normalise + clamp the model output (including `CAREFUL` clarifiers)
-                           ├─ safety floor (scans text, links & extracted media transcript) + stage merge
-                           └─ offline fallback if Gemini is unavailable
+```mermaid
+flowchart LR
+  U["Browser / PWA (en, hi, bn, ta, kn, te)"] -->|"Speech API + WakeLock / Paste / POST /share media"| Q["POST /api/quick (<5ms offline rules)"]
+  U -->|"X-Session-Token + history (<=3 turns)"| A["POST /api/analyze (Express on Cloud Run)"]
+  A --> V["Validate + /24-/48 Subnet & Session Limits (Redis REST or Memory)"]
+  V --> L["SSRF-Safe Short-Link Expander (lib/urlcheck.js)"]
+  L --> G["Hedged Gemini Race + Daily Spend Breaker"]
+  G --> F["Deterministic Safety Floor & Localized Playbook (lib/schema.js)"]
+  G -->|"Timeout / Offline / Breaker Open"| OF["Localized Offline Rules + Category Playbook (public/rules.js)"]
+  F --> UI["Panic Mode / Stage Bar / Clarifier / Hear It (Gemini TTS or Web Speech)"]
+  OF --> UI
 ```
 
 ## Assumptions
 
-- The person can type or paste a message, attach a screenshot or voice note/audio clip, share directly from WhatsApp/SMS on Android, or hold a second phone/laptop near speakerphone. Mobile browsers cannot hear an active call on the same phone.
-- English is the default, with Hindi (`hi`), Bengali (`bn`), Tamil (`ta`), Kannada (`kn`) and Telugu (`te`) available from the top bar; common Hinglish scam phrases are also detected.
+- The person can type or paste a message, attach a screenshot or voice note/audio clip, share text/screenshots/recordings directly into SecondEar on Android, or hold a second phone/laptop near speakerphone. Mobile browsers cannot capture cellular uplink/downlink audio streams on the same phone due to OS sandboxing.
+- English is the default, with Hindi (`hi`), Bengali (`bn`), Tamil (`ta`), Kannada (`kn`) and Telugu (`te`) available from the top bar (plus Romanized regional phrases like Hinglish, Banglish, Tanglish, Kanglish, and Tenglish).
 - Gemini or mobile data can be slow or unavailable, so the shared offline rules + Service Worker always give an instant answer and act as a safety floor.
-- Family contacts, code word and language choice stay on the device (`localStorage`). The server stores nothing, and Gemini calls use `store: false`.
+- Family contacts, code word and language choice stay on the device (`localStorage`). The server stores no user messages, and Gemini calls use `store: false`.
 - 1930 and cybercrime.gov.in are the official Indian channels for reporting cyber fraud.
 
 ## Google services used
@@ -125,17 +122,17 @@ Browser (HTML/CSS/JS, no build)
 - SSRF-safe short-link expander (`lib/urlcheck.js`): allows HTTP/HTTPS only, rejects `localhost`/`.internal` and private/loopback/link-local/metadata IPs before DNS and before every manual redirect hop (max 3 hops, 1.2s timeout).
 - A tricked model cannot downgrade a hard red flag, and its advice is replaced when the floor applies. Bank and police fraud-awareness messages are recognised, so they are not flagged as scams.
 - Strict Content-Security-Policy (no inline scripts, `worker-src 'self'`), `X-Frame-Options: DENY`, `nosniff`, and no referrer.
-- Input limits: 6,000 characters of text, PNG/JPG/WEBP images up to 4 MB, MP3/WAV/OGG/M4A/AAC/WEBM audio up to 4 MB (`<= 4 MB` combined), base64 checked. Per-IP rate limit of 60 checks a minute, so shared venue Wi-Fi still works.
+- Input limits: 6,000 characters of text (plus up to 3 bounded follow-up turns), PNG/JPG/WEBP images up to 4 MB, MP3/WAV/OGG/M4A/AAC/WEBM audio up to 4 MB (`<= 4 MB` combined), base64 checked. Per-IP, `/24`/`/48` subnet, HMAC session token (`X-Session-Token`), per-device limits, and daily Gemini/TTS spend breakers protect Cloud Run quotas (supporting optional Redis REST via `REDIS_REST_URL` / `REDIS_REST_TOKEN` for multi-instance consistency).
 - `store: false` on every Gemini call. SecondEar saves no messages or recordings. The trusted family list and chosen language stay in the browser's `localStorage` only.
 
 ## Run it locally
 
 ```bash
 npm install
-cp .env.example .env   # then add your Gemini key
+cp .env.example .env   # then add your Gemini key (and optional REDIS_REST_URL/TOKEN, SESSION_SECRET)
 npm start              # http://localhost:8080
-npm test               # 128 tests (node:test)
-npm run eval           # 20-case golden benchmark (add `-- --live` for Gemini)
+npm test               # 143 tests (node:test)
+npm run eval           # 52-case golden benchmark (add `-- --live` for Gemini)
 ```
 
 Without a key, the app still runs using the offline engine.
@@ -157,27 +154,30 @@ In the Meta dashboard, set the WhatsApp webhook URL to `https://<service>/api/wh
 enter the matching verify token, and subscribe to the `messages` webhook field.
 Set the values directly on Cloud Run with `gcloud run services update secondear --region asia-south1 --update-env-vars ...`.
 Keep live values out of committed files.
-For WhatsApp, the language choice is kept in memory only.
+For WhatsApp, the sender's language choice is kept in memory by default, or persisted when `REDIS_REST_URL` and `REDIS_REST_TOKEN` are set.
 
 ## Project layout
 
 ```
-server.js                Express app, security headers, routes
-lib/analyze.js           System prompt, Gemini call, AbortController hedging, fallback, stage merge
+jsconfig.json            Zero-build IDE/TypeScript (`checkJs`) configuration
+server.js                Express app, security headers, `/api/session` HMAC tokens, subnet & shared rate limits, routes
+lib/analyze.js           System prompt, Gemini call, multi-turn `<prior_context>`, daily spend breaker, hedging, fallback
 lib/rules.js             Re-exports shared offline red-flag engine (`public/rules.js`)
 lib/schema.js            JSON schema (incl. clarifier & extracted_text), normaliser, safety floor
-lib/speech.js            Gemini TTS (`gemini-3.8-flash-lite-tts`) WAV handler, LRU cache, device limits
+lib/speech.js            Gemini TTS (`gemini-3.8-flash-lite-tts`) WAV handler, LRU cache, session/subnet limits, daily cap
+lib/store.js             Bounded in-memory store with optional zero-dep Redis REST persistence for Cloud Run
 lib/urlcheck.js          SSRF-safe short-link expander (`HEAD` + `GET` fallback) for `bit.ly`, `tinyurl.com`, `t.co`, etc.
-lib/validate.js          Input validation (text, image, audio, language), `X-Device-Id`, rate limiter
+lib/validate.js          Input & `history` validation, `/24`/`/48` `subnetKey`, HMAC `createSessionSigner`, rate limiters
 lib/whatsapp.js          Optional WhatsApp Cloud API bot webhook (HMAC check, media download, localized replies)
 playwright.config.js     Mobile viewport (`390x844`) Playwright E2E config
-public/index.html        Page
+public/index.html        Page (localized across all primary & secondary sections + modal, multi-turn & iOS UX)
 public/styles.css        Styles (design tokens at the top)
-public/app.js            Checking, offline fallback, audio upload, panic UI, i18n, clarifiers, report copy, demo
-public/rules.js          Shared offline red-flag engine (English, Hinglish + 5 Indic scripts), stages, playbook
+public/app.js            Multi-turn checking, offline fallback, audio/photo handlers, media share hydration, iOS paste, wake lock, i18n, demo
+public/voice.js          Read-aloud player (`/api/speak` Gemini TTS + browser SpeechSynthesis fallback & echo guard)
+public/rules.js          Shared offline red-flag engine (zero-width stripping, English, Hinglish, 5 Indic scripts + Romanized forms) & localized playbooks
 public/i18n.js           UI translations and speech locales for en, hi, bn, ta, kn, te
 public/panic.js          Panic-mode opening logic (1-tap Call 1930 / family trigger rules)
-public/sw.js             Service Worker caching app shell for offline checks & Android share target
+public/sw.js             Service Worker caching app shell & handling Android POST `/share` media target
 public/stages.js         The four hook stages, shared by browser and server
 public/circle.js         Trusted family circle: storage, call/SMS/WhatsApp links, code word, 1930 summary
 public/guided.js         Not sure? Answer 3 questions: answers to a verdict, never "safe"
@@ -185,8 +185,8 @@ public/hero-grandmother.webp  Hero illustration (AI-generated, 127 KB)
 public/og.png                 Social preview card for the updated UI
 docs/screenshot.png           Desktop home-screen screenshot used in this README
 docs/demo.gif                 Live recording of the scripted fake CBI call catching a scam
-e2e/app.spec.js               6 Playwright E2E phone-viewport browser tests
-eval/bench.js                 20-case offline & live Gemini golden benchmark
+e2e/app.spec.js               9 Playwright E2E phone-viewport browser tests
+eval/bench.js                 52-case offline & live Gemini golden benchmark (Indic scripts, Romanized forms & false-positive traps)
 test/secondear.test.js   Detection, normalising, safety floor, validation, rate limit, Gemini paths
 test/stage.test.js       Stage order, demo stages, stage merge, screenshot safety floor
 test/circle.test.js      Family circle storage, links and code word
@@ -199,17 +199,19 @@ test/panic.test.js       Panic mode trigger conditions (`shouldPanic`)
 test/speech.test.js      Gemini TTS endpoint, WAV headers, cache eviction, rate limits, private logs
 test/whatsapp.test.js    WhatsApp webhook HMAC verification, language memory, media caps, reply formatting
 test/features.test.js    Short-link SSRF + GET fallback, Indic rules, audio/lang validation, clarifiers, i18n, 1930 summary
+test/contract.test.js    HTML/i18n parity, DOM IDs, SW sync, share_target, playbooks, Romanized rules, HMAC sessions, multi-turn & spend breaker
 .github/workflows/       CI: npm test & Playwright E2E on every push, then auto-deploy + live probe
 ```
 
 ## Tests
 
-`npm test` runs 128 tests with Node's built-in test runner, and GitHub Actions runs them on every push:
+`npm test` runs 143 tests with Node's built-in test runner, and GitHub Actions runs them on every push:
 
 - **Detection (16):** digital arrest, OTP requests vs a genuine bank OTP SMS, jobs, a safe family message, output normalising, the safety floor, input validation, the rate limiter, the Gemini success path, the offline fallback and prompt-injection wrapping.
 - **Hardening (11):** a tricked model's advice is fully replaced, family news stays safe, an OTP request after a "do not share" line, new Indian scam scripts, bank awareness SMS, `<content>` fencing, hedged requests and offline screenshot fallback.
-- **New capabilities (15):** a Gemini-written Yes/No question cannot lower flagged content to safe, native Indic-script offline detection across 5 regional scripts, SSRF-safe short-link expansion (`HEAD` + `GET` fallback, `isPrivateIp`, bracketed IPv6 & DNS/redirect guards), audio MIME/codec/base64/size/combined-cap & `lang` validation, Gemini audio `extracted_text` safety floor & `AbortController` signal wiring, expanded-link scanning, `CAREFUL` clarifiers, complete `en`/`hi`/`bn`/`ta`/`kn`/`te` translations, localized 3-question/offline fallback, and `1930` incident report summary formatting.
-- **Look-alike links (4)**, **indirect & hidden OTP/blackmail checks (8)**, **stages (8)**, **3-question check (4)**, **family circle (8)**, **panic mode (6)**, **WhatsApp (24)** and **HTTP server (11)**.
+- **New capabilities (19):** a Gemini-written Yes/No question cannot lower flagged content to safe, native Indic-script offline detection across 5 regional scripts with NFC Unicode normalization for decomposed characters, localized `applySafetyFloor` and offline playbook/clarifier/media fallbacks, SSRF-safe short-link expansion (`HEAD` + `GET` fallback, `isPrivateIp`, bracketed IPv6 & DNS/redirect guards), audio MIME/codec/base64/size/combined-cap & `lang` validation, Gemini audio `extracted_text` safety floor & `AbortController` signal wiring, expanded-link scanning, `CAREFUL` clarifiers, complete `en`/`hi`/`bn`/`ta`/`kn`/`te` translations, localized 3-question/offline fallback, and `1930` incident report summary formatting.
+- **Engineering, security & UI contracts (10):** zero-missing `[data-i18n]` keys across all 6 languages (incl. iOS/multi-turn UI), `$()` DOM ID parity with `index.html`, SW cache version synchronization, `POST /share` media Share Target verification, category-specific regional playbooks + script purity, Romanized dialect + zero-width/obfuscated OTP detection, `lib/store.js` memory + Redis REST fail-open persistence, `/24`/`/48` subnet normalization + HMAC session token binding, multi-turn `history`/`<prior_context>` escalation, and daily Gemini spend breaker fallback.
+- **Look-alike links (4)**, **indirect & hidden OTP/blackmail checks (8)**, **stages (8)**, **3-question check (4)**, **family circle (8)**, **panic mode (6)**, **WhatsApp (24)** and **HTTP server (12)**.
 - **Speech (13)** covers WAV responses, Gemini configuration, sentence pauses, input limits, caching, rate limits, failure responses, and logging that omits the transcript.
 
 `npm run test:e2e` runs the Playwright browser tests using offline rules and a 390 × 844 phone viewport.

@@ -6,7 +6,8 @@ import { GoogleGenAI } from "@google/genai";
 import { analyze } from "./lib/analyze.js";
 import { createSpeechHandler } from "./lib/speech.js";
 import { offlineAnswer } from "./lib/rules.js";
-import { validateRequest, createRateLimiter, deviceIdFrom } from "./lib/validate.js";
+import { createDefaultStore } from "./lib/store.js";
+import { validateRequest, createSharedRateLimiter, createSessionSigner, deviceIdFrom, subnetKey } from "./lib/validate.js";
 import { createWhatsAppHandlers } from "./lib/whatsapp.js";
 
 // Load .env for local runs (Cloud Run injects env vars directly).
@@ -35,7 +36,9 @@ app.use((req, res, next) => {
   next();
 });
 
-const whatsapp = createWhatsAppHandlers();
+const store = createDefaultStore();
+const sessions = createSessionSigner();
+const whatsapp = createWhatsAppHandlers({ store });
 app.get("/api/whatsapp", whatsapp.verify);
 if (!whatsapp.enabled) app.post("/api/whatsapp", whatsapp.receive);
 
@@ -49,6 +52,8 @@ if (whatsapp.enabled) app.post("/api/whatsapp", whatsapp.receive);
 
 let speechClient;
 app.post("/api/speak", createSpeechHandler({
+  store,
+  verifySession: sessions.verify,
   getClient: () => {
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) return null;
@@ -63,29 +68,51 @@ app.use(express.static(path.join(__dirname, "public"), {
   setHeaders: (res, filePath) => res.set("Cache-Control", filePath.endsWith(".html") ? "no-cache" : "public, max-age=300")
 }));
 
-app.get("/api/health", (req, res) => res.json({ ok: true, gemini: Boolean(process.env.GEMINI_API_KEY), whatsapp: whatsapp.enabled, voice: Boolean(process.env.GEMINI_API_KEY) }));
+app.get("/share", (_req, res) => res.redirect("/"));
+// Android share target posts here. The service worker normally answers it; if the worker
+// is not running yet, open the app instead of showing a 404 (the shared file is dropped).
+app.post("/share", (_req, res) => res.redirect(303, "/"));
+app.get("/api/health", (req, res) => res.json({
+  ok: true,
+  gemini: Boolean(process.env.GEMINI_API_KEY),
+  whatsapp: whatsapp.enabled,
+  voice: Boolean(process.env.GEMINI_API_KEY),
+  sharedStore: store.shared
+}));
 
-const legacyIpLimiter = createRateLimiter({ windowMs: 60_000, max: 60 });
-const deviceIpLimiter = createRateLimiter({ windowMs: 60_000, max: 300 });
-const deviceLimiter = createRateLimiter({ windowMs: 60_000, max: 20 });
+const sessionLimiter = createSharedRateLimiter({ windowMs: 60_000, max: 30, store, prefix: "ses_ip" });
+app.get("/api/session", async (req, res) => {
+  if (!(await sessionLimiter(req.ip))) {
+    return res.status(429).set("Retry-After", "60").json({ error: "Too many requests. Please wait a minute." });
+  }
+  return res.set("Cache-Control", "no-store").json({ token: sessions.issue(req.ip) });
+});
+
+const legacyIpLimiter = createSharedRateLimiter({ windowMs: 60_000, max: 60, store, prefix: "an_ip" });
+const deviceIpLimiter = createSharedRateLimiter({ windowMs: 60_000, max: 300, store, prefix: "an_dip" });
+const subnetLimiter = createSharedRateLimiter({ windowMs: 60_000, max: 450, store, prefix: "an_sub" });
+const deviceLimiter = createSharedRateLimiter({ windowMs: 60_000, max: 20, store, prefix: "an_dev" });
 
 // Instant answer from the offline red-flag engine (< 5 ms), shown while Gemini thinks.
 app.post("/api/quick", (req, res) => {
   const parsed = validateRequest(req.body);
   if (!parsed.ok) return res.status(400).json({ error: parsed.error });
-  res.json({ ...offlineAnswer(parsed.value.text, parsed.value.lang), source: "offline", model: null });
+  const combined = [...(parsed.value.history || []), parsed.value.text].filter(Boolean).join("\n");
+  res.json({ ...offlineAnswer(combined, parsed.value.lang), source: "offline", model: null });
 });
 
 app.post("/api/analyze", async (req, res) => {
-  const deviceId = deviceIdFrom(req);
-  const allowed = deviceId === null
-    ? legacyIpLimiter(req.ip)
-    : deviceIpLimiter(req.ip) && deviceLimiter("d:" + deviceId);
-  if (!allowed) return res.status(429).json({ error: "Too many checks. Please wait a minute and try again." });
+  const sid = sessions.verify(req.headers?.["x-session-token"], req.ip);
+  const deviceId = sid ? `s:${sid}` : deviceIdFrom(req);
+  const subOk = await subnetLimiter(subnetKey(req.ip));
+  const allowed = subOk && (deviceId === null
+    ? await legacyIpLimiter(req.ip)
+    : (await deviceIpLimiter(req.ip)) && (await deviceLimiter(sid ? deviceId : `d:${deviceId}`)));
+  if (!allowed) return res.status(429).set("Retry-After", "60").json({ error: "Too many checks. Please wait a minute and try again." });
   const parsed = validateRequest(req.body);
   if (!parsed.ok) return res.status(400).json({ error: parsed.error });
   try {
-    const result = await analyze(parsed.value);
+    const result = await analyze(parsed.value, { store });
     res.json(result);
   } catch (err) {
     console.error(JSON.stringify({ severity: "ERROR", event: "analyze_failed", msg: String(err?.message || err).slice(0, 200) }));

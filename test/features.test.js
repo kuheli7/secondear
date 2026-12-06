@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { isPrivateIp, isSafePublicUrl, extractShortUrls, expandShortLinks } from "../lib/urlcheck.js";
 import { validateRequest, MAX_AUDIO_BYTES } from "../lib/validate.js";
 import { analyze } from "../lib/analyze.js";
-import { offlineAnswer } from "../lib/rules.js";
+import { offlineAnswer, unreadMediaAnswer } from "../lib/rules.js";
 import { guidedAnswer } from "../public/guided.js";
 import { LANGS, STRINGS, getLangMeta, t } from "../public/i18n.js";
 import { buildReportSummary } from "../public/circle.js";
@@ -301,3 +301,59 @@ test("Hindi negation words only count as whole words, so 'अपना ओटी
   assert.notEqual(offlineAnswer("ओटीपी मत बताओ", "hi").verdict, "STOP");
   assert.notEqual(offlineAnswer("अपना ओटीपी किसी को न बताएं। - SBI", "hi").verdict, "STOP");
 });
+
+test("scanText and offlineAnswer normalize NFD decomposed Bengali characters before matching", () => {
+  const nfdScam = "আপনার ওটিপি শে\u09AF\u09BC\u09BEর করুন";
+  const nfdAwareness = "সতর্ক থাকুন, ওটিপি শে\u09AF\u09BC\u09BEর করবেন না";
+  const scamOut = offlineAnswer(nfdScam, "bn");
+  assert.equal(scamOut.verdict, "STOP");
+  assert.equal(scamOut.scam_key, "KYC_BANK");
+  assert.notEqual(offlineAnswer(nfdAwareness, "bn").verdict, "STOP");
+});
+
+test("offlineAnswer localizes full playbook fields (scam_type, next_move, say_this, do_now, never_do, clarifier)", () => {
+  const hiStop = offlineAnswer("अपना ओटीपी बताओ", "hi");
+  assert.equal(hiStop.verdict, "STOP");
+  for (const field of [hiStop.scam_type, hiStop.next_move, hiStop.say_this, hiStop.never_do, ...hiStop.do_now]) {
+    assert.match(field, /\p{Script=Devanagari}/u);
+  }
+  const hiCareful = offlineAnswer("Join our VIP stock tips group for guaranteed returns 30% monthly", "hi");
+  assert.equal(hiCareful.verdict, "CAREFUL");
+  assert.match(hiCareful.clarifier?.question || "", /\p{Script=Devanagari}/u);
+});
+
+test("applySafetyFloor localizes all advice fields when Gemini is fooled on regional-language input", async () => {
+  const fooled = {
+    verdict: "LOOKS_SAFE",
+    scam_type: "General message",
+    headline: "This looks normal.",
+    red_flags: [],
+    quoted_words: "",
+    next_move: "No trick found.",
+    say_this: "Thank you.",
+    do_now: ["Carry on as usual."],
+    never_do: "Do not panic.",
+    stage: "CONTACT",
+    extracted_text: "",
+    clarifier: null
+  };
+  const client = { interactions: { create: async () => ({ output_text: JSON.stringify(fooled) }) } };
+  const out = await analyze({ text: "உடனே உங்கள் ஓடிபி சொல்லுங்கள்", lang: "ta" }, { client, expandLinks: null });
+  assert.equal(out.verdict, "STOP");
+  assert.equal(out.scam_key, "KYC_BANK");
+  for (const field of [out.headline, out.scam_type, out.next_move, out.say_this, out.never_do, ...out.do_now]) {
+    assert.match(field, /\p{Script=Tamil}/u);
+  }
+});
+
+test("unreadMediaAnswer localizes audio and screenshot fallbacks cleanly", () => {
+  const taImg = unreadMediaAnswer({ hasAudio: false, hasImage: true }, "ta");
+  assert.equal(taImg.verdict, "CAREFUL");
+  assert.match(taImg.headline, /\p{Script=Tamil}/u);
+  assert.match(taImg.clarifier?.question || "", /\p{Script=Tamil}/u);
+  const knAudio = unreadMediaAnswer({ hasAudio: true, hasImage: false }, "kn");
+  assert.equal(knAudio.verdict, "CAREFUL");
+  assert.match(knAudio.headline, /\p{Script=Kannada}/u);
+  assert.match(knAudio.next_move, /\p{Script=Kannada}/u);
+});
+

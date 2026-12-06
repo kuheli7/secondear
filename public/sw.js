@@ -1,17 +1,20 @@
-// SecondEar Service Worker: enables Android WebAPK share_target and full offline resilience.
-const CACHE = "secondear-v29";
+// SecondEar Service Worker: enables Android WebAPK media & text share_target and offline shell resilience.
+const CACHE = "secondear-v32";
+const SHARE_CACHE = "secondear-share-v1";
+const SHARE_KEY = "/__shared_media__";
 const ASSETS = [
   "/",
   "/index.html",
-  "/styles.css?v=29",
-  "/app.js?v=29",
-  "/rules.js?v=29",
-  "/stages.js?v=29",
-  "/circle.js?v=29",
-  "/guided.js?v=29",
-  "/i18n.js?v=29",
-  "/panic.js?v=29",
-  "/favicon.svg?v=29",
+  "/styles.css?v=32",
+  "/app.js?v=32",
+  "/voice.js?v=32",
+  "/rules.js?v=32",
+  "/stages.js?v=32",
+  "/circle.js?v=32",
+  "/guided.js?v=32",
+  "/i18n.js?v=32",
+  "/panic.js?v=32",
+  "/favicon.svg?v=32",
   "/hero-grandmother.webp",
   "/icon-192.png",
   "/icon-512.png",
@@ -30,18 +33,60 @@ self.addEventListener("install", event => {
 self.addEventListener("activate", event => {
   event.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k.startsWith("secondear-") && k !== CACHE).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k.startsWith("secondear-") && k !== CACHE && k !== SHARE_CACHE).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
 
 self.addEventListener("fetch", event => {
   const { request } = event;
-  if (request.method !== "GET") return;
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
+  if (url.origin !== self.location.origin) return;
 
-  // Navigation (including /?text=... from share_target): network first, cached app shell fallback when offline.
+  // Android WebAPK Share Target (screenshots, voice notes, recordings, or text shared from WhatsApp/SMS).
+  if (request.method === "POST" && url.pathname === "/share") {
+    event.respondWith((async () => {
+      try {
+        const form = await request.formData();
+        const title = String(form.get("title") || "");
+        const text = String(form.get("text") || "");
+        const link = String(form.get("url") || "");
+        const sharedText = [title, text, link].filter(Boolean).join(" ").trim();
+        const files = form.getAll("media");
+        const file = files.find(f => f && typeof f === "object" && "arrayBuffer" in f && f.size > 0);
+        if (file && file.size <= 10 * 1024 * 1024) {
+          const cache = await caches.open(SHARE_CACHE);
+          const headers = new Headers({
+            "Content-Type": file.type || "application/octet-stream",
+            "X-Shared-Filename": encodeURIComponent(file.name || "shared-media"),
+            "X-Shared-Text": encodeURIComponent(sharedText.slice(0, 6000))
+          });
+          await cache.put(SHARE_KEY, new Response(file.stream(), { headers }));
+          return Response.redirect("/?shared=media", 303);
+        }
+        const target = sharedText ? `/?text=${encodeURIComponent(sharedText.slice(0, 6000))}` : "/";
+        return Response.redirect(target, 303);
+      } catch {
+        return Response.redirect("/", 303);
+      }
+    })());
+    return;
+  }
+
+  // One-time retrieval of the shared media blob handed off by POST /share.
+  if (request.method === "GET" && url.pathname === SHARE_KEY) {
+    event.respondWith((async () => {
+      const cache = await caches.open(SHARE_CACHE);
+      const hit = await cache.match(SHARE_KEY);
+      if (hit) await cache.delete(SHARE_KEY);
+      return hit || new Response(null, { status: 404 });
+    })());
+    return;
+  }
+
+  if (request.method !== "GET" || url.pathname.startsWith("/api/")) return;
+
+  // Navigation (including /?text=... or /?shared=media): network first, cached app shell fallback when offline.
   if (request.mode === "navigate") {
     event.respondWith(
       fetch(request).catch(() => caches.match("/index.html").then(r => r || caches.match("/")))
